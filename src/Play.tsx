@@ -635,6 +635,7 @@ export function Play({
                     {learn ? (
                       <Reading
                         phrases={intro}
+                        follow={!chosen}
                         current={
                           speaking?.index === undefined
                             ? speaking?.phrase

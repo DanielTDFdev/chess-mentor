@@ -6,20 +6,23 @@ import { Volume2, VolumeX, MoveUpRight, RotateCcw } from "lucide-react";
 export function Reading({
   phrases,
   current,
+  follow = true,
 }: {
   phrases: Phrase[];
   current?: number;
+  follow?: boolean;
 }) {
   const highlight = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const line = highlight.current;
     if (
+      follow &&
       line &&
       window.matchMedia("(max-width: 840px)").matches &&
       line.getBoundingClientRect().bottom > window.innerHeight
     )
       line.scrollIntoView({ block: "nearest" });
-  }, [current, phrases[current ?? -1]?.text]);
+  }, [follow, current, phrases[current ?? -1]?.text]);
   return phrases.map(({ text }, i) => (
     <Fragment key={i}>
       {i > 0 && " "}
