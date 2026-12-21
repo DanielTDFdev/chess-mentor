@@ -295,7 +295,8 @@ h1 {
 }
 .board {
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
   aspect-ratio: 1;
   isolation: isolate;
   user-select: none;
@@ -389,6 +390,8 @@ h1 {
   z-index: 1;
 }
 .cell i {
+  position: absolute;
+  pointer-events: none;
   width: 25%;
   aspect-ratio: 1;
   background: #13383250;
