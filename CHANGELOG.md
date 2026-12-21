@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## 0.2.2
+
+- En Aprender, el rival espera a que toques Continuar después de cada jugada tuya. Las flechas y la explicación quedan visibles durante la pausa.
+- Nueva marca Chaskiboom con el subtítulo Chess Tutor, también en la aplicación instalable.
+
 ## 0.2.1
 
 - Flechas automáticas en Aprender para los ejemplos, movimientos propios y del rival, amenazas y casillas cubiertas.

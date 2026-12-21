@@ -50,12 +50,14 @@ export function Narrator({
   intro,
   active,
   onSpeak,
+  startAtReply,
 }: {
   moves: Move[];
   color: Color;
   intro: string;
   active: boolean;
   onSpeak: (index?: number) => void;
+  startAtReply: boolean;
 }) {
   const [enabled, set] = useState(false);
   const supported =
@@ -96,18 +98,29 @@ export function Narrator({
       };
       window.speechSynthesis.speak(speech);
     }
-    speak(0);
+    speak(startAtReply && second ? 1 : 0);
     return () => {
       cancelled = true;
       window.speechSynthesis.cancel();
       onSpeak();
     };
-  }, [first, second, color, opening, enabled, active, supported, onSpeak]);
+  }, [
+    first,
+    second,
+    color,
+    opening,
+    enabled,
+    active,
+    supported,
+    onSpeak,
+    startAtReply,
+  ]);
   if (!supported) return null;
   return (
     <button
       type="button"
       className="listen"
+      aria-label={enabled ? "Silenciar voz" : "Escuchar"}
       aria-pressed={enabled}
       onClick={() => set(!enabled)}
     >

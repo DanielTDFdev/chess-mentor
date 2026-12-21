@@ -82,6 +82,11 @@ export function Play({
   const orientation = flip ? (color === "w" ? "b" : "w") : color;
   const end = result(game),
     mine = game.turn() === color;
+  // Only release the exact position the player just reviewed. Reloading or
+  // undoing and replaying the same move must start a fresh pause.
+  const [released, release] = useState<Match>();
+  const waiting = learn && !mine && !end && count > 0 && released !== match;
+  const paused = waiting && live && !error;
   const analyzed = analysis?.fen === game.fen() ? analysis : undefined;
   const audioRef = useRef(audio);
   audioRef.current = audio;
@@ -94,7 +99,7 @@ export function Play({
     if (box) box.scrollTop = Math.max(0, (Math.ceil(index / 2) - 2) * 36);
   }, [index]);
   useEffect(() => {
-    if (end || !active || (mine && solo)) return;
+    if (end || waiting || !active || (mine && solo)) return;
     const controller = new AbortController(),
       signal = controller.signal;
     async function think() {
@@ -133,7 +138,7 @@ export function Play({
       }
     });
     return () => controller.abort();
-  }, [match, end, active, candidate]);
+  }, [match, end, active, candidate, waiting]);
   function reset() {
     ask(-1);
     setStep(0);
@@ -148,6 +153,7 @@ export function Play({
     reset();
   }
   function undo() {
+    release(undefined);
     const remove = mine ? 2 : 1;
     save({ ...match, moves: moves.slice(0, -remove) });
     seek(undefined);
@@ -284,11 +290,15 @@ export function Play({
     title = "Revisando tu jugada…";
     text = "Estoy buscando posibles respuestas del rival.";
   }
-  if (!mine) {
+  if (paused) {
+    title = "Revisá tu jugada";
+    text = "El rival espera hasta que toques Continuar.";
+  } else if (!mine) {
     title = "Stockfish está pensando";
-    text = learn
-      ? "Fijate cómo cambia la posición después de tu movimiento."
-      : "Esperá la respuesta del rival.";
+    text =
+      learn && count > 0
+        ? "Fijate cómo cambia la posición después de tu movimiento."
+        : "Esperá la respuesta del rival.";
   }
   if (end) {
     title = "Fin de la partida";
@@ -389,7 +399,9 @@ export function Play({
               ? "Revisión"
               : mine
                 ? "Tu turno"
-                : "Turno rival"}
+                : paused
+                  ? "En pausa"
+                  : "Turno rival"}
         </span>
         <div className="modes" role="group" aria-label="Modo de juego">
           {modeNames.map((name) => (
@@ -464,7 +476,7 @@ export function Play({
           )}
         </div>
         <aside>
-          <section className="mentor">
+          <section className={paused ? "mentor paused" : "mentor"}>
             <div
               className={
                 "intro" +
@@ -477,6 +489,12 @@ export function Play({
                 {showNotes && (
                   <Narrator
                     onSpeak={setSpeaking}
+                    startAtReply={
+                      learn &&
+                      live &&
+                      mine &&
+                      released?.moves.length === count - 1
+                    }
                     moves={
                       learn && (selected || question >= 0 || step) ? [] : recent
                     }
@@ -487,7 +505,7 @@ export function Play({
                       !error &&
                       !warning &&
                       !candidate &&
-                      (mine || !live || !!end)
+                      (mine || paused || !live || !!end)
                     }
                   />
                 )}
@@ -516,7 +534,20 @@ export function Play({
                 }
               />
             )}
-            {showNotes && index > 0 && live && count > 2 && (
+            {paused && (
+              <button
+                className="primary continue-turn"
+                onClick={() => {
+                  release(match);
+                  const board = boardFrame.current;
+                  if (board && board.getBoundingClientRect().top < 0)
+                    board.scrollIntoView({ block: "center" });
+                }}
+              >
+                Continuar <ChevronRight />
+              </button>
+            )}
+            {showNotes && index > 0 && live && count > 2 && !paused && (
               <small className="history-tip">
                 Tocá una jugada del historial para volver a su explicación.
               </small>
@@ -531,7 +562,7 @@ export function Play({
                 {end ? "Volver al final" : "Volver a la partida"}
               </button>
             )}
-            {learn && live && !end && (
+            {learn && live && !end && !paused && (
               <>
                 <div className="help">
                   <button

@@ -6,8 +6,8 @@ export default defineConfig({
     VitePWA({
       registerType: "autoUpdate",
       manifest: {
-        name: "Chess Mentor",
-        short_name: "Chess Mentor",
+        name: "Chaskiboom Chess Tutor",
+        short_name: "Chaskiboom",
         lang: "es-AR",
         theme_color: "#0e1116",
         background_color: "#0e1116",

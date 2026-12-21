@@ -10,7 +10,7 @@ import { names, san, risks } from "./chess.ts";
 import type { Analysis } from "./engine.ts";
 
 export const modes = {
-  Aprender: "Te explico cada jugada y te aviso antes de un posible error.",
+  Aprender: "Te explico cada jugada. El rival espera a que toques Continuar.",
   Practicar: "Te aviso solo si una jugada puede costarte mucho.",
   Jugar: "Jugás sin ayuda. Cuando termine la partida, la revisamos juntos.",
 };

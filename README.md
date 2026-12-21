@@ -1,6 +1,6 @@
-# Chess Mentor
+# Chaskiboom Chess Tutor
 
-Tutor de ajedrez en castellano argentino. La v0.2 permite practicar contra Stockfish, pedir pistas y resolver cuatro lecciones. Funciona en el navegador sin cuentas, claves ni servidor de aplicación.
+Tutor de ajedrez en castellano argentino. La v0.2.2 permite practicar contra Stockfish, pedir pistas y resolver cuatro lecciones. Funciona en el navegador sin cuentas, claves ni servidor de aplicación.
 
 ## Ejecución
 
@@ -11,11 +11,11 @@ npm ci
 npm run dev
 ```
 
-Abrí la dirección que imprime Vite o entrá a [Chess Mentor](https://danieltdfdev.github.io/chess-mentor/). Tocá una pieza y su destino o arrastrala. Elegí **Nueva partida** para cambiar color y dificultad.
+Abrí la dirección que imprime Vite o entrá a [Chaskiboom Chess Tutor](https://danieltdfdev.github.io/chess-mentor/). Tocá una pieza y su destino o arrastrala. Elegí **Nueva partida** para cambiar color y dificultad.
 
 ## Modos
 
-- **Aprender** se activa al empezar por primera vez y al recuperar partidas de la versión anterior. Tocá una pieza para explorar un destino legal. Después de cada turno, el tutor explica tu jugada y la del rival. Podés activar **Escuchar** si el navegador ofrece síntesis de voz. La voz disponible depende de tu equipo.
+- **Aprender** se activa al empezar por primera vez y al recuperar partidas de la versión anterior. Tocá una pieza para explorar un destino legal. Después de cada jugada tuya, el rival espera. Mirá las flechas, leé la explicación y tocá **Continuar** para que responda. La pausa se conserva al recargar. Si jugás con negras, las blancas abren automáticamente. Podés activar **Escuchar** si el navegador ofrece síntesis de voz. La voz disponible depende de tu equipo.
 - **Practicar** avisa antes de un posible error importante. Podés volver a pensar o confirmar la jugada.
 - **Jugar** oculta las sugerencias, los destinos legales y la evaluación. Cuando termine la partida, elegí **Revisar desde la primera jugada** y avanzá con las flechas del historial.
 

@@ -28,6 +28,8 @@ test("Aprender explica la selección, ambas jugadas y el historial", async ({
   await expect(page.locator(".own")).toContainText("controla d5", {
     timeout: 15000,
   });
+  await expect(page.locator(".arrow .guide-own")).toBeVisible();
+  await page.getByRole("button", { name: "Continuar", exact: true }).click();
   await expect(page.locator(".opponent")).toContainText("Rival", {
     timeout: 15000,
   });

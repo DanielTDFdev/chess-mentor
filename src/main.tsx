@@ -37,7 +37,9 @@ function App() {
         <div className="bar">
           <strong>
             <img src="./icon.svg" alt="" />
-            Chess <em>Mentor</em>
+            <span className="wordmark">
+              Chaskiboom<small>Chess Tutor</small>
+            </span>
           </strong>
           <nav>
             {[ChessKnight, GraduationCap, ChartNoAxesColumn].map((Icon, i) => (
@@ -161,7 +163,7 @@ function App() {
                   onChange={() => sound(!audio)}
                 />
               </label>
-              <p>Chess Mentor · v0.2.1</p>
+              <p>Chaskiboom Chess Tutor · v0.2.2</p>
               <p>
                 <a href="./credits.html" target="_blank" rel="noreferrer">
                   Licencias y código de Stockfish

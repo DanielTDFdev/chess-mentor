@@ -100,10 +100,21 @@ label {
   letter-spacing: -0.8px;
   font-weight: 800;
 }
-em {
+.wordmark {
+  display: grid;
+  line-height: 1.1;
+  gap: 3px;
+}
+.wordmark small {
   color: var(--accent);
-  margin-left: 5px;
-  font-style: normal;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+.continue-turn {
+  width: 100%;
+  margin: 8px 0 16px;
+  min-height: 46px;
 }
 .bar img {
   width: 35px;
@@ -1025,4 +1036,51 @@ main > details {
 }
 .warning-board .board {
   touch-action: auto;
+}
+
+/* Keep the action within reach directly below the board on phones. */
+@media (max-width: 840px) {
+  .mentor.paused {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 8px;
+  }
+  .paused .intro {
+    background: none;
+  }
+  .paused .intro h3,
+  .paused .intro p {
+    display: none;
+  }
+  .paused .continue-turn {
+    grid-column: 2;
+    grid-row: 1;
+    padding: 10px 12px;
+    margin: 0;
+    gap: 4px;
+  }
+  .paused .comments {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 440px) {
+  .paused .listen {
+    font-size: 0;
+    gap: 0;
+    padding: 10px;
+  }
+  .paused .listen svg {
+    width: 19px;
+    height: 19px;
+  }
+}
+@media (max-width: 365px) {
+  .paused h2 {
+    font-size: 15px;
+    gap: 4px;
+  }
+  .paused h2 > svg {
+    display: none;
+  }
 }
