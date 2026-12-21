@@ -1,0 +1,232 @@
+import { createRoot } from "react-dom/client";
+import { useState } from "react";
+import {
+  ChessKnight,
+  GraduationCap,
+  ChartNoAxesColumn,
+  Volume2,
+  VolumeX,
+  Settings,
+  X,
+} from "lucide-react";
+import "@fontsource-variable/manrope";
+import "./style.css";
+import { Play } from "./Play";
+import { Academy } from "./Academy";
+import { levels } from "./engine";
+import { lessons, replay, result, side, san } from "./chess";
+import { initial, useSaved, unlock, type Match } from "./storage";
+function App() {
+  const [match, save] = useSaved("game", initial),
+    [archive, store] = useSaved<Match[]>("archive", []),
+    [done, finish] = useSaved<number[]>("done", []);
+  const [light, theme] = useSaved("light", false),
+    [audio, sound] = useSaved("audio", true);
+  const [tab, go] = useState(0),
+    [modal, open] = useState(""),
+    [draft, edit] = useState(match);
+  const titles = ["Partida", "Academia", "Progreso"];
+  const all = [match, ...archive].filter((m) => m.moves.length);
+  return (
+    <div
+      className={light ? "app light" : "app"}
+      onPointerDown={audio ? unlock : undefined}
+    >
+      <header>
+        <div className="bar">
+          <strong>
+            <img src="./icon.svg" alt="" />
+            Chess <em>Mentor</em>
+          </strong>
+          <nav>
+            {[ChessKnight, GraduationCap, ChartNoAxesColumn].map((Icon, i) => (
+              <button
+                key={i}
+                className={tab === i ? "current" : ""}
+                onClick={() => go(i)}
+              >
+                <Icon />
+                {titles[i]}
+              </button>
+            ))}
+          </nav>
+          <div className="icons">
+            <button
+              aria-label={audio ? "Silenciar" : "Activar sonido"}
+              onClick={() => {
+                unlock();
+                sound(!audio);
+              }}
+            >
+              {audio ? <Volume2 /> : <VolumeX />}
+            </button>
+            <button
+              aria-label="Configuración"
+              onClick={() => open("Configuración")}
+            >
+              <Settings />
+            </button>
+          </div>
+        </div>
+      </header>
+      <main>
+        <div className="storage">
+          No se pudo guardar el progreso en este dispositivo.
+        </div>
+        <div hidden={tab !== 0}>
+          <Play
+            key={match.date}
+            match={match}
+            save={save}
+            active={!tab}
+            audio={audio}
+            newGame={() => {
+              edit(match);
+              open("Nueva partida");
+            }}
+          />
+        </div>
+        {tab === 1 && (
+          <Academy
+            done={done}
+            finish={(i) => finish([...new Set([...done, i])])}
+          />
+        )}
+        {tab === 2 && (
+          <>
+            <h1>Tu progreso</h1>
+            <section>
+              <h2>
+                Lecciones completadas · {done.length} de {lessons.length}
+              </h2>
+              <progress max={lessons.length} value={done.length} />
+              {done.map((i) => (
+                <p key={i}>{lessons[i].title}</p>
+              ))}
+              <button className="primary" onClick={() => go(1)}>
+                Ir a la academia
+              </button>
+            </section>
+            <h2>Historial de partidas · {all.length}</h2>
+            {!all.length && (
+              <p>Tu primera partida aparecerá acá cuando empieces a jugar.</p>
+            )}
+            {all.map((m) => (
+              <details key={m.date}>
+                <summary>
+                  {new Date(m.date).toLocaleDateString("es-AR")} ·{" "}
+                  {side(m.color)} · {levels[m.level]} ·{" "}
+                  {result(replay(m.moves)) ||
+                    (m === match ? "En curso" : "Interrumpida")}
+                </summary>
+                <p>{replay(m.moves).history().map(san).join(" ")}</p>
+              </details>
+            ))}
+            <p>
+              Próximamente · Evaluación de nivel y recomendaciones por
+              habilidad.
+            </p>
+          </>
+        )}
+      </main>
+      {modal && (
+        <dialog
+          ref={(d) => {
+            if (d && !d.open) d.showModal();
+          }}
+          onCancel={() => open("")}
+        >
+          <h2>
+            {modal}
+            <button aria-label="Cerrar" onClick={() => open("")}>
+              <X />
+            </button>
+          </h2>
+          {modal === "Configuración" ? (
+            <>
+              <label>
+                Tema claro
+                <input
+                  type="checkbox"
+                  checked={light}
+                  onChange={() => theme(!light)}
+                />
+              </label>
+              <label>
+                Sonidos
+                <input
+                  type="checkbox"
+                  checked={audio}
+                  onChange={() => sound(!audio)}
+                />
+              </label>
+              <p>Chess Mentor · v0.1</p>
+              <p>
+                <a href="./credits.html" target="_blank" rel="noreferrer">
+                  Licencias y código de Stockfish
+                </a>
+              </p>
+            </>
+          ) : (
+            <>
+              <label>
+                Jugás con
+                <select
+                  value={draft.color}
+                  onChange={(e) =>
+                    edit({
+                      ...draft,
+                      color: e.target.value === "b" ? "b" : "w",
+                    })
+                  }
+                >
+                  <option value="w">Blancas</option>
+                  <option value="b">Negras</option>
+                </select>
+              </label>
+              <label>
+                Dificultad
+                <select
+                  value={draft.level}
+                  onChange={(e) => edit({ ...draft, level: +e.target.value })}
+                >
+                  {levels.map((v, i) => (
+                    <option key={v} value={i}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Asistencia
+                <select
+                  value={Number(draft.assist)}
+                  onChange={(e) =>
+                    edit({ ...draft, assist: e.target.value === "1" })
+                  }
+                >
+                  <option value="1">Guiada</option>
+                  <option value="0">A pedido</option>
+                </select>
+              </label>
+              {!!match.moves.length && (
+                <p>La partida actual se guardará en tu historial.</p>
+              )}
+              <button
+                className="primary"
+                onClick={() => {
+                  if (match.moves.length) store([match, ...archive]);
+                  save({ ...draft, moves: [], date: Date.now() });
+                  open("");
+                }}
+              >
+                Empezar partida
+              </button>
+            </>
+          )}
+        </dialog>
+      )}
+    </div>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);

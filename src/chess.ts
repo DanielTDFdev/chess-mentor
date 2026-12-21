@@ -1,0 +1,186 @@
+import { Chess, type Color, type Move, type Square } from "chess.js";
+import type { Analysis } from "./engine.ts";
+export const names = {
+  p: "peón",
+  n: "caballo",
+  b: "alfil",
+  q: "dama",
+  k: "rey",
+  r: "torre",
+};
+export const side = (c: Color) => (c === "w" ? "Blancas" : "Negras");
+export function replay(moves: string[], fen?: string) {
+  const g = new Chess(fen);
+  for (const m of moves) g.move(m);
+  return g;
+}
+export function san(s: string) {
+  return s.replace(
+    /[KQRBN]/g,
+    (c) => ({ K: "R", Q: "D", R: "T", B: "A", N: "C" })[c]!,
+  );
+}
+export function result(g: Chess) {
+  if (g.isCheckmate())
+    return (
+      "Jaque mate. Ganan las " +
+      side(g.turn() === "w" ? "b" : "w").toLowerCase() +
+      "."
+    );
+  if (g.isStalemate()) return "Tablas por ahogado.";
+  if (g.isThreefoldRepetition()) return "Tablas por repetición.";
+  if (g.isInsufficientMaterial()) return "Tablas por material insuficiente.";
+  return g.isDraw() ? "Tablas por la regla de las 50 jugadas." : "";
+}
+export function risks(g: Chess, color: Color) {
+  const enemy = color === "w" ? "b" : "w";
+  const captures =
+    g.turn() === enemy
+      ? g.moves({ verbose: true }).filter((m) => m.captured)
+      : [];
+  return g
+    .board()
+    .flat()
+    .flatMap((p) => {
+      if (
+        !p ||
+        p.color !== color ||
+        p.type === "k" ||
+        g.isAttacked(p.square, color)
+      )
+        return [];
+      const capture = captures.find(
+        (m) =>
+          m.to === p.square ||
+          (m.isEnPassant() && m.to[0] + m.from[1] === p.square),
+      );
+      return [
+        {
+          ...p,
+          attack:
+            capture?.from ??
+            (g.attackers(p.square, enemy)[0] as Square | undefined),
+          capture,
+        },
+      ];
+    })
+    .sort((a, b) => Number(!!b.attack) - Number(!!a.attack));
+}
+export function reason(m: Move) {
+  const after = new Chess(m.after);
+  if (after.isCheckmate())
+    return "Das mate. El rey rival no tiene ninguna defensa legal.";
+  if (m.isKingsideCastle() || m.isQueensideCastle())
+    return "Enrocás y activás la torre.";
+  if (m.promotion) return "Coronás el peón y sumás material.";
+  if (m.captured)
+    return (
+      "Capturás " +
+      names[m.captured] +
+      " en " +
+      (m.isEnPassant() ? m.to[0] + m.from[1] : m.to) +
+      ". Revisá si el rival puede recapturar."
+    );
+  if (after.inCheck()) return "Das jaque y obligás al rival a responder.";
+  const before = new Chess(m.before);
+  if (before.inCheck()) return "Salís del jaque.";
+  const center = (["d4", "d5", "e4", "e5"] as Square[]).filter((s) =>
+    after.attackers(s, m.color).includes(m.to),
+  );
+  if (center.length)
+    return "Desde " + m.to + " controlás " + center.join(" y ") + ".";
+  if (["d4", "e4", "d5", "e5"].includes(m.to))
+    return "Ocupás una casilla central.";
+  if (
+    before.isAttacked(m.from, after.turn()) &&
+    !after.isAttacked(m.to, after.turn())
+  )
+    return "Apartás la pieza de un ataque.";
+  const targets = after
+    .board()
+    .flat()
+    .filter((p) => p && after.attackers(p.square, m.color).includes(m.to));
+  if (targets.length)
+    return (
+      "Desde " +
+      m.to +
+      " " +
+      (targets[0]!.color === m.color ? "defendés" : "atacás") +
+      " la pieza de " +
+      targets[0]!.square +
+      "."
+    );
+  return "El motor prefiere esta posición a la profundidad analizada. Compará la movilidad de la pieza antes y después.";
+}
+export function hint(g: Chess, a: Analysis | undefined, n: number) {
+  if (!a) return { text: "Estoy analizando la posición…" };
+  const m = new Chess(g.fen()).move(a.best);
+  const piece = names[m.piece] + " de " + m.from;
+  if (n === 1)
+    return {
+      text: g.inCheck()
+        ? "¿Podés tapar el jaque, capturar al atacante o mover el rey?"
+        : m.captured
+          ? "¿Qué pieza rival podés capturar?"
+          : m.san.includes("#")
+            ? "¿Podés dar un jaque sin escapatoria?"
+            : "¿Qué pieza podría ocupar una casilla más activa? Revisá también los jaques y las capturas.",
+    };
+  if (n === 2)
+    return {
+      text: "Prestá atención a esta pieza: " + piece + ". ¿Qué opciones tiene?",
+      mark: m.from,
+    };
+  if (n === 3)
+    return {
+      text: m.san.includes("#")
+        ? "Buscá un jaque que cubra todas las salidas del rey."
+        : m.captured
+          ? "Hay una captura de " +
+            names[m.captured] +
+            ". Antes de hacerla, calculá la recaptura."
+          : m.san.includes("+")
+            ? "Hay una oportunidad de dar jaque. ¿Qué respuestas le quedarían al rival?"
+            : reason(m),
+      mark: m.from,
+    };
+  return {
+    text: san(m.san) + " · " + piece + " a " + m.to + ". " + reason(m),
+    mark: m.from,
+    arrow: [m.from, m.to] as const,
+  };
+}
+export const lessons = [
+  {
+    title: "Dejá de regalar piezas",
+    fen: "4k3/8/8/3p4/4N3/8/5P2/4K3 w - - 0 1",
+    prompt:
+      "El peón de d5 ataca tu caballo. Movelo a una casilla donde lo defienda tu peón de f2.",
+    answer: "e4g3",
+    why: "En g3 el caballo queda protegido por f2 y fuera del ataque de d5.",
+  },
+  {
+    title: "Controlá el centro",
+    fen: new Chess().fen(),
+    prompt:
+      "Un peón central puede abrir líneas para el alfil de f1 y la dama. Avanzalo dos casillas.",
+    answer: "e2e4",
+    why: "Con e4 ocupás el centro, controlás d5 y liberás dos diagonales.",
+  },
+  {
+    title: "Encontrá la horquilla",
+    fen: "3k3r/8/8/4N3/8/8/8/4K3 w - - 0 1",
+    prompt:
+      "Buscá un salto de caballo que dé jaque y ataque la torre de h8 al mismo tiempo.",
+    answer: "e5f7",
+    why: "Desde f7 el caballo ataca d8 y h8. El rey tiene que salir del jaque.",
+  },
+  {
+    title: "Mate en una",
+    fen: "6k1/5ppp/8/8/8/8/8/4R1K1 w - - 0 1",
+    prompt:
+      "Los peones le cierran el paso al rey negro. Aprovechá la última fila para dar mate.",
+    answer: "e1e8",
+    why: "La torre controla toda la fila y los peones bloquean las salidas.",
+  },
+];
