@@ -43,16 +43,21 @@ jobs:
                 if(s==='e2'){
                   await p.locator('.cell i').first().waitFor()
                   assert.deepEqual(await grid(),before)
+                  assert.equal(await p.locator('[data-from=e4][data-to=d5]').getAttribute('data-kind'),'cover')
                 }
               }
               await p.locator('.row button').nth(1).waitFor()
+              await p.locator('.arrow .guide-rival').first().waitFor()
+              await p.locator('.own .review-arrows').click()
+              await p.locator('[data-from=e2][data-to=e4]').waitFor()
+              await p.getByText('Volver a la partida').click()
               await p.getByLabel('Mostrar mejor jugada').click()
-              await p.locator('.arrow').waitFor()
+              await p.locator('.arrow .guide-solution').waitFor()
               assert.match(await p.locator('.own').innerText(),/controla d5/)
               await p.locator('.opponent').waitFor()
               for (const name of ['Practicar','Jugar']) {
                 await p.getByRole('button',{name,exact:true}).click()
-                assert.equal(await p.locator('.comments,.help,.evaluation').count(),0)
+                assert.equal(await p.locator('.comments,.help,.evaluation,.arrow').count(),0)
                 assert.equal(await p.locator('.row button').count(),2)
               }
               await p.reload()
