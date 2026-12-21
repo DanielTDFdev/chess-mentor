@@ -16,6 +16,7 @@ type Props = {
   play?: (s: string) => void;
   mark?: Square;
   arrows?: Arrow[];
+  repeat?: number;
   assist: boolean;
   onSelect?: (s?: Square) => void;
 };
@@ -25,6 +26,7 @@ export function Board({
   play,
   mark,
   arrows = [],
+  repeat,
   assist,
   onSelect,
 }: Props) {
@@ -158,7 +160,7 @@ export function Board({
           </button>
         );
       })}
-      {!drag && !promo && <Arrows arrows={arrows} coord={coord} />}
+      {!drag && !promo && <Arrows key={repeat} arrows={arrows} coord={coord} />}
       {promo && (
         <div className="promotion">
           {["q", "r", "b", "n"].map((t) => (

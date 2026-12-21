@@ -1084,3 +1084,34 @@ main > details {
     display: none;
   }
 }
+.comments .repeat-voice {
+  margin-top: 6px;
+  padding: 7px 11px;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--accent);
+  background: var(--tint);
+  min-height: 36px;
+}
+.repeat-voice svg {
+  width: 16px;
+  height: 16px;
+}
+.no-voice {
+  font-size: 12px;
+  color: var(--muted);
+  margin-left: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .arrow .guide {
+    animation: show-guide 0.35s ease-out;
+  }
+  @keyframes show-guide {
+    from {
+      opacity: 0.2;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}

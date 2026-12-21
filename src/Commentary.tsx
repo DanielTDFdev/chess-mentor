@@ -1,17 +1,19 @@
 import type { Color, Move } from "chess.js";
 import { describe } from "./mentor";
-import { useEffect, useState } from "react";
-import { Volume2, VolumeX, MoveUpRight } from "lucide-react";
+import { useEffect, useState, useRef } from "react";
+import { Volume2, VolumeX, MoveUpRight, RotateCcw } from "lucide-react";
 export function Commentary({
   moves,
   color,
   selected,
   onReview,
+  onRepeat,
 }: {
   moves: Move[];
   color: Color;
   selected?: Move;
   onReview?: (i: number) => void;
+  onRepeat?: (i: number) => void;
 }) {
   return (
     <div className="comments" aria-live="polite">
@@ -37,6 +39,16 @@ export function Commentary({
               )}
             </strong>
             <p>{text}</p>
+            {onRepeat && (
+              <button
+                className="repeat-voice"
+                aria-label={"Volver a escuchar · " + label}
+                onClick={() => onRepeat(i)}
+              >
+                <RotateCcw />
+                Volver a escuchar
+              </button>
+            )}
           </div>
         );
       })}
@@ -51,6 +63,7 @@ export function Narrator({
   active,
   onSpeak,
   startAtReply,
+  repeat,
 }: {
   moves: Move[];
   color: Color;
@@ -58,15 +71,20 @@ export function Narrator({
   active: boolean;
   onSpeak: (index?: number) => void;
   startAtReply: boolean;
+  repeat?: number;
 }) {
   const [enabled, set] = useState(false);
+  const handled = useRef<number | undefined>(undefined);
+  const [failed, setFailed] = useState<number>();
   const supported =
     !!window.speechSynthesis && typeof SpeechSynthesisUtterance !== "undefined";
   const first = moves[0],
     second = moves[1];
   const opening = first ? "" : intro;
   useEffect(() => {
-    if (!supported || !enabled || !active) return;
+    const once = repeat !== undefined && handled.current !== repeat;
+    if (!supported || (!enabled && !once) || !active) return;
+    if (once) handled.current = repeat;
     let cancelled = false;
     function speak(index: number) {
       const m = index === 0 ? first : second;
@@ -87,18 +105,19 @@ export function Narrator({
       };
       speech.onend = () => {
         if (cancelled) return;
-        if (index === 0 && second) speak(1);
+        if (!once && index === 0 && second) speak(1);
         else onSpeak();
       };
       speech.onerror = () => {
         if (!cancelled) {
           onSpeak();
-          set(false);
+          if (once) setFailed(repeat);
+          else set(false);
         }
       };
       window.speechSynthesis.speak(speech);
     }
-    speak(startAtReply && second ? 1 : 0);
+    speak((once || startAtReply) && second ? 1 : 0);
     return () => {
       cancelled = true;
       window.speechSynthesis.cancel();
@@ -114,7 +133,14 @@ export function Narrator({
     supported,
     onSpeak,
     startAtReply,
+    repeat,
   ]);
+  if (repeat !== undefined && (!supported || failed === repeat))
+    return (
+      <span role="status" className="no-voice">
+        Voz no disponible
+      </span>
+    );
   if (!supported) return null;
   return (
     <button

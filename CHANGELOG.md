@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## 0.2.3
+
+- En Aprender, «Volver a escuchar» repite la explicación de una jugada y vuelve a mostrar sus flechas sin avanzar la partida. Si falta la voz del navegador, podés seguir el texto y las flechas.
+
 ## 0.2.2
 
 - En Aprender, el rival espera a que toques Continuar después de cada jugada tuya. Las flechas y la explicación quedan visibles durante la pausa.

@@ -59,6 +59,8 @@ export function Play({
     learn = mode === "Aprender",
     solo = mode === "Jugar";
   const [visible, toggle] = useSaved("guides", true);
+  const [repeat, setRepeat] = useState<number>();
+  const sequence = useRef(0);
   const [speaking, setSpeaking] = useState<number>();
   const [boardReset, resetSelection] = useState(0);
   const [chosen, choose] = useState<Square>();
@@ -140,6 +142,7 @@ export function Play({
     return () => controller.abort();
   }, [match, end, active, candidate, waiting]);
   function reset() {
+    setRepeat(undefined);
     ask(-1);
     setStep(0);
     choose(undefined);
@@ -151,6 +154,13 @@ export function Play({
     if (chosen) resetSelection((n) => n + 1);
     seek(i === count ? undefined : i);
     reset();
+  }
+  function reviewMove(i: number, withVoice = false) {
+    jump(index - recent.length + 1 + i);
+    if (withVoice) setRepeat(++sequence.current);
+    const board = boardFrame.current;
+    if (board && board.getBoundingClientRect().top < 0)
+      board.scrollIntoView({ block: "center" });
   }
   function undo() {
     release(undefined);
@@ -201,16 +211,19 @@ export function Play({
     chosen && learn && ready && shown.get(chosen)?.color === color
       ? selection(game, chosen)
       : undefined;
+  const showGuides = visible || repeat !== undefined;
   const focus =
-    question === 2
-      ? history.at(-2)
-      : question < 0 && speaking !== undefined
-        ? recent[speaking]
-        : last;
+    repeat !== undefined
+      ? last
+      : question === 2
+        ? history.at(-2)
+        : question < 0 && speaking !== undefined
+          ? recent[speaking]
+          : last;
   let arrows: Arrow[] = [];
   if (learn && !error) {
     if (advice) arrows = solution(advice.arrow);
-    else if (visible) {
+    else if (showGuides) {
       if (candidate)
         arrows = [
           route(
@@ -456,8 +469,10 @@ export function Play({
               play={ready ? play : undefined}
               mark={ready ? mark : undefined}
               arrows={arrows}
+              repeat={repeat}
               assist={learn}
               onSelect={(s) => {
+                setRepeat(undefined);
                 choose(s);
                 if (s) {
                   ask(-1);
@@ -470,8 +485,11 @@ export function Play({
           {learn && (
             <ArrowKey
               arrows={arrows}
-              visible={visible}
-              toggle={() => toggle(!visible)}
+              visible={showGuides}
+              toggle={() => {
+                setRepeat(undefined);
+                toggle(!showGuides);
+              }}
             />
           )}
         </div>
@@ -489,6 +507,7 @@ export function Play({
                 {showNotes && (
                   <Narrator
                     onSpeak={setSpeaking}
+                    repeat={repeat}
                     startAtReply={
                       learn &&
                       live &&
@@ -518,18 +537,19 @@ export function Play({
                 moves={recent}
                 color={color}
                 selected={
-                  learn && visible && !chosen && !step && !candidate
+                  learn && showGuides && !chosen && !step && !candidate
                     ? focus
                     : undefined
                 }
                 onReview={
-                  learn && !candidate && visible
-                    ? (i) => {
-                        jump(index - recent.length + 1 + i);
-                        const board = boardFrame.current;
-                        if (board && board.getBoundingClientRect().top < 0)
-                          board.scrollIntoView({ block: "center" });
-                      }
+                  learn && !candidate && visible ? reviewMove : undefined
+                }
+                onRepeat={
+                  learn &&
+                  !candidate &&
+                  !error &&
+                  (mine || paused || !live || !!end)
+                    ? (i) => reviewMove(i, true)
                     : undefined
                 }
               />
@@ -538,6 +558,7 @@ export function Play({
               <button
                 className="primary continue-turn"
                 onClick={() => {
+                  setRepeat(undefined);
                   release(match);
                   const board = boardFrame.current;
                   if (board && board.getBoundingClientRect().top < 0)
@@ -568,6 +589,7 @@ export function Play({
                   <button
                     disabled={!ready}
                     onClick={() => {
+                      setRepeat(undefined);
                       ask(-1);
                       setStep(Math.min(step + 1, 4));
                     }}
@@ -579,6 +601,7 @@ export function Play({
                     disabled={!ready}
                     aria-label="Mostrar mejor jugada"
                     onClick={() => {
+                      setRepeat(undefined);
                       ask(-1);
                       setStep(step === 4 ? 0 : 4);
                     }}
@@ -599,6 +622,7 @@ export function Play({
                       disabled={!ready}
                       onClick={(e) => {
                         setStep(0);
+                        setRepeat(undefined);
                         ask(i);
                         e.currentTarget.closest("details")!.open = false;
                       }}
