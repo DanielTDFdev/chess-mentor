@@ -34,6 +34,7 @@ jobs:
                 const {x,y,width,height}=cell.getBoundingClientRect()
                 return [x,y,width,height]
               }))
+              assert.equal(await p.getByRole('button',{name:'Aprender'}).getAttribute('aria-pressed'),'true')
               const before=await grid()
               for(const s of ['e2','e4']){
                 const square=p.locator('[data-square='+s+']')
@@ -47,6 +48,16 @@ jobs:
               await p.locator('.row button').nth(1).waitFor()
               await p.getByLabel('Mostrar mejor jugada').click()
               await p.locator('.arrow').waitFor()
+              assert.match(await p.locator('.own').innerText(),/controla d5/)
+              await p.locator('.opponent').waitFor()
+              for (const name of ['Practicar','Jugar']) {
+                await p.getByRole('button',{name,exact:true}).click()
+                assert.equal(await p.locator('.comments,.help,.evaluation').count(),0)
+                assert.equal(await p.locator('.row button').count(),2)
+              }
+              await p.reload()
+              await p.locator('.modes').waitFor()
+              assert.equal(await p.getByRole('button',{name:'Jugar',exact:true}).getAttribute('aria-pressed'),'true')
               await p.close()
             }
           } finally {await b.close()}
