@@ -167,10 +167,7 @@ export function Play({
     reset();
   }
   function play(s: string) {
-    if (learn && preference !== false) {
-      unlock();
-      setVoice(true);
-    }
+    if (learn && preference !== false) changeVoice(true);
     reset();
     if (solo || replay([...moves, s]).isGameOver()) commit(s);
     else propose(s);
@@ -680,7 +677,7 @@ export function Play({
                 className="primary continue-turn"
                 onClick={() => {
                   setRepeat(undefined);
-                  if (preference !== false) {
+                  if (preference === true) {
                     unlock();
                     setVoice(true);
                   }
