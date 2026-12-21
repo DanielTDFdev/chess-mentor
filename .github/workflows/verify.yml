@@ -41,6 +41,23 @@ jobs:
                 return [x,y,width,height]
               }))
               assert.equal(await p.getByRole('button',{name:'Aprender'}).getAttribute('aria-pressed'),'true')
+              await p.getByText('Probar jugadas').click()
+              const d=p.getByRole('dialog')
+              for(const [from,to] of [['e2','e4'],['g1','f3']]){
+                if(from==='g1')await d.getByText('Probar otra').click()
+                for(const s of [from,to]){
+                  const square=d.locator('[data-square='+s+']')
+                  if(device==='Pixel 5')await square.tap()
+                  else await square.click()
+                }
+                await d.getByText('Ver respuesta del rival').click()
+                await d.locator('.guide-rival').waitFor()
+                assert.doesNotMatch(await d.locator('p').innerText(),/[a-h][1-8]/)
+              }
+              await d.getByText('Opción A').click()
+              await d.locator('[data-square=e4] .piece').waitFor()
+              await d.getByText('Volver sin jugar').click()
+              assert.equal(await p.locator('.row button').count(),0)
               const before=await grid()
               for(const s of ['e2','e4']){
                 const square=p.locator('[data-square='+s+']')
@@ -60,14 +77,14 @@ jobs:
               await next.waitFor()
               await p.waitForTimeout(1500)
               assert.equal(await p.locator('.row button').count(),1)
-              assert.match(await p.locator('.own').innerText(),/controla d5/)
+              assert.match(await p.locator('.own').innerText(),/Ocupa el centro/)
               await p.locator('.arrow .guide-own').first().waitFor()
               const repeat=p.locator(".own .repeat-voice")
               const arrow=await p.locator(".arrow .guide-own").first().elementHandle()
               if(device==="Pixel 5")await repeat.tap()
               else await repeat.click()
               await p.locator(".arrow .guide-own").first().waitFor()
-              for(const [from,to,words] of [['e2','e4','Moviste'],['e4','d5','controla d5'],['d1','e2','dama'],['f1','e2','alfil']]){
+              for(const [from,to,words] of [['e2','e4','Moviste'],['e4','d5','Ocupa el centro'],['d1','e2','dama'],['f1','e2','alfil']]){
                 await p.locator('[data-from='+from+'][data-to='+to+']').waitFor()
                 assert.equal(await p.locator('.arrow .guide').count(),1)
                 assert.ok((await p.evaluate(()=>window.phrase.text)).includes(words))
@@ -91,7 +108,7 @@ jobs:
               await p.getByText('Volver a la partida').click()
               await p.getByLabel('Mostrar mejor jugada').click()
               await p.locator('.arrow .guide-solution').waitFor()
-              assert.match(await p.locator('.own').innerText(),/controla d5/)
+              assert.match(await p.locator('.own').innerText(),/Ocupa el centro/)
               await p.locator('.opponent').waitFor()
               for (const name of ['Practicar','Jugar']) {
                 await p.getByRole('button',{name,exact:true}).click()
