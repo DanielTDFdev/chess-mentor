@@ -12,6 +12,9 @@ test("una sola ayuda muestra la secuencia en el tablero y restaura la partida", 
 }) => {
   test.setTimeout(50000);
   await page.goto("./");
+  await page.waitForFunction(
+    () => localStorage.getItem("mentor:1:game") !== null,
+  );
   const initial = await position(page);
   const saved = () =>
     page.evaluate(() => localStorage.getItem("mentor:1:game"));
