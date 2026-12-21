@@ -24,6 +24,12 @@ jobs:
           try {
             for(const device of ['Desktop Chrome','Pixel 5']){
               const p=await b.newPage({...devices[device]})
+              await p.addInitScript(()=>{
+                Object.defineProperty(window,'speechSynthesis',{value:{
+                  speak(u){window.phrase=u},cancel(){window.phrase=null}
+                }})
+                Object.defineProperty(window,'SpeechSynthesisUtterance',{value:class{constructor(text){this.text=text}}})
+              })
               const response=await p.goto('https://danieltdfdev.github.io/chess-mentor/')
               assert.equal(response.status(),200)
               await p.locator('.cell').first().waitFor()
@@ -61,6 +67,13 @@ jobs:
               if(device==="Pixel 5")await repeat.tap()
               else await repeat.click()
               await p.locator(".arrow .guide-own").first().waitFor()
+              for(const [from,to,words] of [['e2','e4','Moviste'],['e4','d5','controla d5'],['d1','e2','dama'],['f1','e2','alfil']]){
+                await p.locator('[data-from='+from+'][data-to='+to+']').waitFor()
+                assert.equal(await p.locator('.arrow .guide').count(),1)
+                assert.ok((await p.evaluate(()=>window.phrase.text)).includes(words))
+                await p.evaluate(()=>window.phrase.onend())
+              }
+              await p.locator('.arrow .guide').nth(3).waitFor()
               assert.equal(await arrow.evaluate(el=>el.isConnected),false)
               assert.equal(await p.locator(".row button").count(),1)
               await next.waitFor()
