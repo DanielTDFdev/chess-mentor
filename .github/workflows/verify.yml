@@ -41,23 +41,21 @@ jobs:
                 return [x,y,width,height]
               }))
               assert.equal(await p.getByRole('button',{name:'Aprender'}).getAttribute('aria-pressed'),'true')
-              await p.getByText('Probar jugadas').click()
-              const d=p.getByRole('dialog')
-              for(const [from,to] of [['e2','e4'],['g1','f3']]){
-                if(from==='g1')await d.getByText('Probar otra').click()
-                for(const s of [from,to]){
-                  const square=d.locator('[data-square='+s+']')
-                  if(device==='Pixel 5')await square.tap()
-                  else await square.click()
-                }
-                await d.getByText('Ver respuesta del rival').click()
-                await d.locator('.guide-rival').waitFor()
-                assert.doesNotMatch(await d.locator('p').innerText(),/[a-h][1-8]/)
-              }
-              await d.getByText('Opción A').click()
-              await d.locator('[data-square=e4] .piece').waitFor()
-              await d.getByText('Volver sin jugar').click()
+              const ask=p.getByRole("button",{name:"¿Qué harías vos?",exact:true})
+              const pieces=()=>p.locator(".cell").evaluateAll(nodes=>nodes.map(el=>el.getAttribute("aria-label")))
+              const initial=await pieces()
+              if(device==='Pixel 5')await ask.tap()
+              else await ask.click()
+              await p.locator('[data-demo=focus] .selected .piece').waitFor()
+              await p.locator('[data-demo=move] .guide-solution').waitFor()
+              assert.notDeepEqual(await pieces(),initial)
+              assert.equal(await p.locator(".board").count(),1)
+              assert.equal(await p.getByRole("dialog").count(),0)
+              await p.locator('[data-demo=reply] .guide-rival').waitFor()
+              await ask.waitFor()
+              assert.deepEqual(await pieces(),initial)
               assert.equal(await p.locator('.row button').count(),0)
+              await p.evaluate(()=>window.scrollTo(0,0))
               const before=await grid()
               for(const s of ['e2','e4']){
                 const square=p.locator('[data-square='+s+']')
@@ -106,8 +104,9 @@ jobs:
               await p.locator('.own .review-arrows').click()
               await p.locator('[data-from=e2][data-to=e4]').waitFor()
               await p.getByText('Volver a la partida').click()
-              await p.getByLabel('Mostrar mejor jugada').click()
+              await ask.click()
               await p.locator('.arrow .guide-solution').waitFor()
+              await p.locator('.show-me').click()
               assert.match(await p.locator('.own').innerText(),/Ocupa el centro/)
               await p.locator('.opponent').waitFor()
               for (const name of ['Practicar','Jugar']) {
