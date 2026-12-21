@@ -1115,3 +1115,14 @@ main > details {
     }
   }
 }
+
+/* El fondo acompaña cada renglón sin cambiar el ancho del texto. */
+.reading-now {
+  color: #17251e;
+  background: #ffe28a;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px #ffe28a;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  scroll-margin-block: 12px;
+}

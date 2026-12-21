@@ -100,6 +100,7 @@ test("la voz sigue primero la jugada propia y después la respuesta", async ({
   await expect(page.locator(".arrow .guide")).toHaveCount(1);
   await expect(page.locator(".arrow .guide-attack")).toBeVisible();
   await page.locator(".listen").click();
+  await expect(page.locator(".reading-now")).toHaveCount(0);
   await advance();
   await expect(page.locator(".arrow .guide-rival")).toBeVisible();
 });

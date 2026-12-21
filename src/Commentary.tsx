@@ -1,14 +1,48 @@
 import type { Color, Move } from "chess.js";
 import { describe, type Phrase, type Arrow } from "./mentor";
-import { useLayoutEffect, useState, useRef } from "react";
+import { Fragment, useLayoutEffect, useState, useRef } from "react";
 import { Volume2, VolumeX, MoveUpRight, RotateCcw } from "lucide-react";
+export function Reading({
+  phrases,
+  current,
+}: {
+  phrases: Phrase[];
+  current?: number;
+}) {
+  const highlight = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const line = highlight.current;
+    if (
+      line &&
+      window.matchMedia("(max-width: 840px)").matches &&
+      line.getBoundingClientRect().bottom > window.innerHeight
+    )
+      line.scrollIntoView({ block: "nearest" });
+  }, [current, phrases[current ?? -1]?.text]);
+  return phrases.map(({ text }, i) => (
+    <Fragment key={i}>
+      {i > 0 && " "}
+      <span
+        ref={i === current ? highlight : undefined}
+        className={i === current ? "reading-now" : undefined}
+      >
+        {text}
+      </span>
+    </Fragment>
+  ));
+}
+
 export function Commentary({
+  learn,
+  speaking,
   moves,
   color,
   selected,
   onReview,
   onRepeat,
 }: {
+  learn: boolean;
+  speaking?: Spoken;
   moves: Move[];
   color: Color;
   selected?: Move;
@@ -18,7 +52,7 @@ export function Commentary({
   return (
     <div className="comments" aria-live="polite">
       {moves.map((m, i) => {
-        const { label, text } = describe(m, color);
+        const { label, text, phrases } = describe(m, color);
         return (
           <div
             key={m.before}
@@ -38,7 +72,16 @@ export function Commentary({
                 </button>
               )}
             </strong>
-            <p>{text}</p>
+            <p>
+              {learn ? (
+                <Reading
+                  phrases={phrases}
+                  current={speaking?.index === i ? speaking.phrase : undefined}
+                />
+              ) : (
+                text
+              )}
+            </p>
             {onRepeat && (
               <button
                 className="repeat-voice"
@@ -56,7 +99,7 @@ export function Commentary({
   );
 }
 
-export type Spoken = { index?: number; arrow?: Arrow };
+export type Spoken = { phrase: number; index?: number; arrow?: Arrow };
 export function Narrator({
   moves,
   color,
@@ -91,18 +134,23 @@ export function Narrator({
     const queue = first
       ? [first, second].flatMap((move, index) => {
           if (!move || (!index && second && (once || startAtReply))) return [];
-          return describe(move, color).phrases.map((p) => ({ ...p, index }));
+          return describe(move, color).phrases.map((p, phrase) => ({
+            ...p,
+            index,
+            phrase,
+          }));
         })
-      : (JSON.parse(opening) as Phrase[]).map((p) => ({
+      : (JSON.parse(opening) as Phrase[]).map((p, phrase) => ({
+          phrase,
           ...p,
           index: undefined,
         }));
     function speak(position: number) {
-      const { text, index, arrow } = queue[position];
+      const { text, index, arrow, phrase } = queue[position];
       const speech = new SpeechSynthesisUtterance(text);
       speech.lang = "es-AR";
       speech.rate = 0.96;
-      onSpeak({ index, arrow });
+      onSpeak({ index, arrow, phrase });
       speech.onend = () => {
         if (cancelled) return;
         if (position + 1 < queue.length) speak(position + 1);

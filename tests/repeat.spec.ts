@@ -60,7 +60,12 @@ async function checkPhrase(
   await expect(guide).toHaveCount(1);
   await expect(guide).toHaveAttribute("data-from", from);
   await expect(guide).toHaveAttribute("data-to", to);
-  expect((await words(page)).at(-1)).toMatch(wordsMatch);
+  const spoken = (await words(page)).at(-1)!;
+  expect(spoken).toMatch(wordsMatch);
+  const highlight = page.locator(".reading-now");
+  await expect(highlight).toHaveCount(1);
+  await expect(highlight).toHaveText(spoken);
+  await expect(highlight).toBeVisible();
 }
 test("repetir en pausa reinicia la voz y las flechas sin habilitar el audio automático", async ({
   page,
@@ -82,6 +87,7 @@ test("repetir en pausa reinicia la voz y las flechas sin habilitar el audio auto
   await nextPhrase(page);
   await checkPhrase(page, /alfil de f1/, "f1", "e2");
   await nextPhrase(page);
+  await expect(page.locator(".reading-now")).toHaveCount(0);
   await expect(page.locator(".arrow .guide")).toHaveCount(4);
   expect(await previous!.evaluate((el) => el.isConnected)).toBe(false);
   await expect(page.locator(".listen")).toHaveAttribute(
@@ -108,6 +114,7 @@ test("cada comentario repite solo la explicación elegida con su posición", asy
   await checkPhrase(page, /controla d5/, "e4", "d5");
   await expect(page.locator("[data-square=d7] .piece")).toHaveCount(1);
   await page.getByText("Volver a la partida").click();
+  await expect(page.locator(".reading-now")).toHaveCount(0);
   await expect(page.locator(".row button")).toHaveCount(2);
   await expect(page.locator(".arrow")).toHaveCount(0);
   await page.getByRole("button", { name: "Practicar", exact: true }).click();
@@ -116,6 +123,7 @@ test("cada comentario repite solo la explicación elegida con su posición", asy
 test("sin voz disponible se conservan texto y flechas", async ({ page }) => {
   await loadGame(page, ["e2e4"], false);
   await page.locator(".repeat-voice").click();
+  await expect(page.locator(".reading-now")).toHaveCount(0);
   await expect(page.getByText("Voz no disponible")).toBeVisible();
   await expect(page.locator(".own")).toContainText("controla d5");
   await expect(page.locator(".arrow .guide-own")).toBeVisible();

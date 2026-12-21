@@ -2,7 +2,7 @@ import { distinct, moveGuides, opening, solution } from "./guides";
 import { annotate, route, type Arrow, type Phrase } from "./mentor";
 import { ArrowKey } from "./Arrows";
 import { useSaved } from "./storage";
-import { Commentary, Narrator, type Spoken } from "./Commentary";
+import { Commentary, Reading, Narrator, type Spoken } from "./Commentary";
 import {
   modeOf,
   modes,
@@ -562,10 +562,25 @@ export function Play({
                 )}
               </h2>
               <h3>{title}</h3>
-              <p aria-live="polite">{text}</p>
+              <p aria-live="polite">
+                {learn ? (
+                  <Reading
+                    phrases={intro}
+                    current={
+                      speaking?.index === undefined
+                        ? speaking?.phrase
+                        : undefined
+                    }
+                  />
+                ) : (
+                  text
+                )}
+              </p>
             </div>
             {showNotes && index > 0 && (
               <Commentary
+                learn={learn}
+                speaking={speaking}
                 moves={recent}
                 color={color}
                 selected={

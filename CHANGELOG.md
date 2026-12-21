@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## 0.2.5
+
+- En Aprender, el texto usa las mismas frases que la voz. La frase que escuchás se resalta junto con su flecha, también al repetir una explicación. El resaltado desaparece cuando se detiene la lectura.
+
 ## 0.2.4
 
 - En Aprender, cada frase del profesor muestra su propia flecha para que puedas seguir la explicación. Al terminar vuelven a aparecer todas. También funciona con «Volver a escuchar».
