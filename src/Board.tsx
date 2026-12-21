@@ -15,9 +15,22 @@ type Props = {
   mark?: Square;
   arrow?: readonly Square[];
   assist: boolean;
+  onSelect?: (s?: Square) => void;
 };
-export function Board({ game, orientation, play, mark, arrow, assist }: Props) {
-  const [selected, select] = useState<Square>();
+export function Board({
+  game,
+  orientation,
+  play,
+  mark,
+  arrow,
+  assist,
+  onSelect,
+}: Props) {
+  const [selected, setSelected] = useState<Square>();
+  function select(s?: Square) {
+    setSelected(s);
+    onSelect?.(s);
+  }
   const [promo, promote] = useState("");
   const [drag, setDrag] = useState<{ x: number; y: number }>();
   const start = useRef<{

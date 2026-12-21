@@ -171,7 +171,7 @@ h1 {
   background: #8df3d5;
   color: #0b2924;
 }
-.heading button {
+.heading > button {
   margin-left: auto;
 }
 .status {
@@ -701,7 +701,7 @@ main > details {
     padding: 4px 7px;
     gap: 5px;
   }
-  .heading button {
+  .heading > button {
     padding: 10px;
     font-size: 12px;
     gap: 4px;
@@ -763,12 +763,12 @@ main > details {
   .heading h1 {
     font-size: 19px;
   }
-  .heading button {
+  .heading > button {
     font-size: 0;
     gap: 0;
     padding: 7px 12px;
   }
-  .heading button:after {
+  .heading > button:after {
     content: "Nueva";
     font-size: 12px;
     margin-left: 3px;
@@ -797,5 +797,147 @@ main > details {
 @media (prefers-reduced-motion: reduce) {
   .arrive {
     animation-duration: 0s;
+  }
+}
+.modes {
+  display: flex;
+  width: min(100%, 380px);
+  padding: 4px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin: 0 0 16px;
+}
+.modes button {
+  flex: 1;
+  padding: 8px 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.modes button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--tint);
+}
+.intro.compact {
+  min-height: 0;
+  background: none;
+}
+.intro.compact p,
+.intro.compact h3 {
+  width: 100%;
+  max-width: none;
+}
+.intro.compact h3 {
+  font-size: 17px;
+  margin: 12px 0 4px;
+}
+.intro.compact p {
+  line-height: 1.5;
+  margin-bottom: 12px;
+}
+.comments > div {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+.comments strong {
+  display: block;
+  color: var(--accent);
+  font-size: 13px;
+}
+.comments .opponent strong {
+  color: #c6baff;
+}
+.light .comments .opponent strong {
+  color: #6544a6;
+}
+.comments p {
+  margin: 4px 0 0;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.comments + .help {
+  margin-top: 6px;
+}
+.warning button,
+.replay {
+  width: 100%;
+  margin: 10px 0;
+}
+.warning p {
+  color: var(--ink);
+}
+@media (max-width: 840px) {
+  .modes {
+    width: 100%;
+    margin-bottom: 10px;
+  }
+  .heading {
+    margin-bottom: 10px;
+  }
+}
+.heading .modes {
+  width: min(34vw, 340px);
+  margin: 0 0 0 auto;
+}
+.heading .modes button {
+  margin: 0;
+  font-size: 13px;
+}
+.heading .modes + button {
+  margin-left: 0;
+}
+.mentor .intro:not(.compact) {
+  background-position: right -10px top 34px;
+}
+.listen {
+  padding: 4px 8px;
+  color: var(--muted);
+  font-size: 12px;
+  margin-left: auto;
+  gap: 5px;
+}
+.listen[aria-pressed="true"] {
+  background: var(--tint);
+  color: var(--accent);
+}
+.listen svg {
+  width: 16px;
+  height: 16px;
+}
+.history-tip {
+  display: block;
+  color: var(--muted);
+  margin: 4px 0 12px;
+}
+@media (max-width: 1000px) {
+  .heading {
+    gap: 10px;
+  }
+  .heading h1 {
+    font-size: 23px;
+  }
+  .heading .modes {
+    width: 290px;
+  }
+}
+@media (max-width: 840px) {
+  .heading {
+    flex-wrap: wrap;
+  }
+  .heading .modes {
+    width: 100%;
+    order: 4;
+  }
+  .heading .modes + button {
+    margin-left: auto;
+  }
+}
+@media (max-width: 510px) {
+  .heading h1 {
+    font-size: 19px;
+  }
+  .heading {
+    gap: 7px;
   }
 }

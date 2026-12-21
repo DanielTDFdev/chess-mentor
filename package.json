@@ -1,6 +1,6 @@
 {
   "name": "chess-mentor",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Tutor Interactivo de Ajedrez",
   "scripts": {
     "test": "node --experimental-strip-types --test tests/*.test.ts",

@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## 0.2.0
+
+- Aprender es el modo inicial. El tutor comenta ambos lados y permite volver a leer las jugadas, con voz opcional del navegador.
+- Practicar avisa solo ante posibles errores importantes. En Jugar, la revisión se habilita al terminar.
+- Se puede cambiar el modo durante la partida y conservar el historial de la versión anterior.
+
 ## Correcciones de la versión 0.1
 
 - Las 64 casillas mantienen sus dimensiones al seleccionar o arrastrar una pieza, incluso al mostrar destinos y capturas.

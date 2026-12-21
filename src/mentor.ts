@@ -1,0 +1,273 @@
+import {
+  Chess,
+  SQUARES,
+  type Move,
+  type Square,
+  type Color,
+  type PieceSymbol,
+} from "chess.js";
+import { names, san, risks } from "./chess.ts";
+import type { Analysis } from "./engine.ts";
+
+export const modes = {
+  Aprender: "Te explico cada jugada y te aviso antes de un posible error.",
+  Practicar: "Te aviso solo si una jugada puede costarte mucho.",
+  Jugar: "Jugás sin ayuda. Cuando termine la partida, la revisamos juntos.",
+};
+export type Mode = keyof typeof modes;
+export const modeNames = Object.keys(modes) as Mode[];
+export const modeOf = (match: { mode?: Mode }) => match.mode ?? "Aprender";
+const center: Square[] = ["d4", "e4", "d5", "e5"];
+const worth = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+const piece = (t: PieceSymbol) =>
+  (t === "q" || t === "r" ? "la " : "el ") + names[t];
+const list = (items: string[]) =>
+  items.length > 1
+    ? items.slice(0, -1).join(", ") + " y " + items.at(-1)
+    : items[0];
+const controls = (g: Chess, from: Square, c: Color) =>
+  SQUARES.filter((s) => g.attackers(s, c).includes(from));
+
+// Describe observable effects, never an assumed plan or a verdict on move quality.
+export function explain(m: Move) {
+  const before = new Chess(m.before),
+    after = new Chess(m.after);
+  const effects: string[] = [];
+  if (m.isKingsideCastle() || m.isQueensideCastle())
+    effects.push(
+      "El enroque aleja al rey del centro y lleva la torre a " +
+        (m.isKingsideCastle() ? "f" : "d") +
+        m.to[1] +
+        ".",
+    );
+  if (m.captured) {
+    const at = m.isEnPassant() ? m.to[0] + m.from[1] : m.to;
+    effects.push(
+      "La captura" +
+        (m.isEnPassant() ? " al paso" : "") +
+        " elimina " +
+        piece(m.captured).replace(/^el /, "al ") +
+        " de " +
+        at +
+        ".",
+    );
+  }
+  if (m.promotion)
+    effects.push(
+      "El peón se convierte en " +
+        names[m.promotion] +
+        " y cambia las casillas que puede controlar.",
+    );
+  if (after.isCheckmate())
+    return [
+      ...effects,
+      "Es mate. El rey está en jaque y ninguna jugada legal puede salvarlo.",
+    ].join(" ");
+  if (after.isStalemate())
+    return "Es ahogado. El rival no está en jaque y no tiene jugadas legales, así que son tablas.";
+  if (before.inCheck())
+    effects.push(
+      m.piece === "k"
+        ? "El rey sale del jaque."
+        : m.captured
+          ? "Así se resuelve el jaque."
+          : "La pieza se interpone y corta el jaque.",
+    );
+  if (after.inCheck())
+    effects.push("Es jaque. La próxima jugada tiene que proteger al rey.");
+  if (effects.length >= 2 || m.isKingsideCastle() || m.isQueensideCastle())
+    return effects.join(" ");
+  const seen = controls(after, m.to, m.color);
+  const enemy = after.turn();
+  const attacked = seen
+    .filter((s) => after.get(s)?.color === enemy && after.get(s)?.type !== "k")
+    .sort((a, b) => worth[after.get(b)!.type] - worth[after.get(a)!.type]);
+  const central = seen.filter((s) => center.includes(s));
+  const defenses = seen.filter(
+    (s) => after.get(s)?.color === m.color && after.get(s)?.type !== "k",
+  );
+  const defended = defenses.find((s) => after.isAttacked(s, enemy));
+  if (defended)
+    effects.push(
+      "Refuerza la defensa de " + defended + ", que está bajo ataque.",
+    );
+  const uncovered = after
+    .board()
+    .flat()
+    .find(
+      (p) =>
+        p &&
+        p.color === enemy &&
+        after
+          .attackers(p.square, m.color)
+          .some(
+            (s) =>
+              s !== m.to && !before.attackers(p.square, m.color).includes(s),
+          ),
+    );
+  if (uncovered)
+    effects.push(
+      "Al liberar " +
+        m.from +
+        ", otra pieza también puede atacar " +
+        uncovered.square +
+        ".",
+    );
+  const opens = before
+    .attackers(m.from, m.color)
+    .filter(
+      (s) =>
+        ["b", "q", "r"].includes(before.get(s)!.type) &&
+        after.attackers(m.from, m.color).includes(s),
+    );
+  const escape =
+    before.isAttacked(m.from, enemy) && !after.isAttacked(m.to, enemy);
+  if (attacked.length)
+    effects.push(
+      (attacked.length > 1 ? "Ataque doble. Desde " : "Desde ") +
+        m.to +
+        " ataca " +
+        list(
+          attacked
+            .slice(0, 2)
+            .map(
+              (s) =>
+                piece(after.get(s)!.type).replace(/^el /, "al ") + " de " + s,
+            ),
+        ) +
+        ".",
+    );
+  if (escape && !before.inCheck())
+    effects.push(
+      "Sale del ataque en " +
+        m.from +
+        " y llega a una casilla sin ataques rivales.",
+    );
+  if (center.includes(m.to))
+    effects.push(
+      "Ocupa el centro" +
+        (central.length ? " y controla " + list(central) : "") +
+        ".",
+    );
+  if (opens.length && m.piece === "p")
+    effects.push(
+      "Al liberar " +
+        m.from +
+        ", abre paso para " +
+        list(opens.map((s) => piece(before.get(s)!.type) + " de " + s)) +
+        ".",
+    );
+  if (
+    ["b", "n"].includes(m.piece) &&
+    m.from[1] !== m.to[1] &&
+    m.from[1] === (m.color === "w" ? "1" : "8")
+  ) {
+    effects.push(
+      "Sale de la primera línea" +
+        (central.length
+          ? " para disputar el centro desde " + m.to
+          : " y deja libre " + m.from) +
+        ".",
+    );
+  } else if (!center.includes(m.to) && central.length)
+    effects.push(
+      "Desde ahí controla " + list(central) + " y disputa el centro.",
+    );
+  if (!defended && defenses.length)
+    effects.push("Ahora defiende " + list(defenses.slice(0, 2)) + ".");
+  if (!effects.length) {
+    const gained = seen.filter(
+      (s) => !before.attackers(s, m.color).includes(m.from),
+    );
+    if (gained.length)
+      effects.push(
+        "Ahora controla " +
+          list(gained.slice(0, 3)) +
+          ". Conviene mirar qué piezas podrían entrar ahí.",
+      );
+    else if (seen.length)
+      effects.push(
+        "Desde " + m.to + " sigue cubriendo " + list(seen.slice(0, 3)) + ".",
+      );
+    else
+      effects.push(
+        "Deja libre " + m.from + " para que otra pieza pueda usarla.",
+      );
+  }
+  return effects.slice(0, 2).join(" ");
+}
+
+export function selection(g: Chess, from: Square) {
+  const moves = g.moves({ square: from, verbose: true });
+  const label = names[g.get(from)!.type] + " de " + from;
+  if (!moves.length)
+    return "Tu " + label + " no tiene movimientos legales. Tocá otra pieza.";
+  const captures = moves.filter((m) => m.captured);
+  const preferred =
+    captures[0] ?? moves.find((m) => center.includes(m.to)) ?? moves[0];
+  const n = new Set(moves.map((m) => m.to)).size;
+  return (
+    "Tu " +
+    label +
+    " tiene " +
+    n +
+    (n === 1 ? " destino legal." : " destinos legales.") +
+    " Si vas a " +
+    preferred.to +
+    ", fijate qué cambia. " +
+    explain(preferred)
+  );
+}
+export function describe(m: Move, color: Color) {
+  return {
+    label:
+      (m.color === color ? "Vos" : "Rival") +
+      " · " +
+      names[m.piece] +
+      " " +
+      m.from +
+      " → " +
+      m.to,
+    text: explain(m),
+  };
+}
+export function caution(m: Move, base: Analysis, next: Analysis, mode: Mode) {
+  const loss = (base.score - next.score) * (m.color === "w" ? 1 : -1);
+  if (
+    m.lan === base.best ||
+    mode === "Jugar" ||
+    base.fen !== m.before ||
+    next.fen !== m.after ||
+    loss < (mode === "Practicar" ? 2 : 1)
+  )
+    return "";
+  const g = new Chess(m.after);
+  const reply = g.moves({ verbose: true }).find((r) => r.lan === next.best);
+  if (!reply) return "";
+  if (reply.san.includes("#"))
+    return "El rival podría dar mate en una jugada. ¿Qué casilla de tu rey queda sin cubrir?";
+  const risk = risks(g, m.color).find((p) => p.capture?.lan === reply.lan);
+  if (risk)
+    return (
+      "Tu " +
+      names[risk.type] +
+      " de " +
+      risk.square +
+      " quedaría sin defensa. El rival podría capturar desde " +
+      reply.from +
+      ". ¿Podés evitar esa captura?"
+    );
+  const intro =
+    loss > 50
+      ? "El análisis detecta un cambio decisivo."
+      : "Según el motor, tu posición podría empeorar unos " +
+        loss.toFixed(1).replace(".", ",") +
+        " puntos. Un peón vale un punto.";
+  return (
+    intro +
+    " Una respuesta posible es " +
+    san(reply.san) +
+    ". " +
+    explain(reply)
+  );
+}

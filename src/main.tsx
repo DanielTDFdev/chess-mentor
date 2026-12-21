@@ -1,3 +1,4 @@
+import { modeOf, modeNames, modes, type Mode } from "./mentor";
 import { createRoot } from "react-dom/client";
 import { useState } from "react";
 import {
@@ -160,7 +161,7 @@ function App() {
                   onChange={() => sound(!audio)}
                 />
               </label>
-              <p>Chess Mentor · v0.1</p>
+              <p>Chess Mentor · v0.2</p>
               <p>
                 <a href="./credits.html" target="_blank" rel="noreferrer">
                   Licencias y código de Stockfish
@@ -198,17 +199,19 @@ function App() {
                 </select>
               </label>
               <label>
-                Asistencia
+                Modo de juego
                 <select
-                  value={Number(draft.assist)}
+                  value={modeOf(draft)}
                   onChange={(e) =>
-                    edit({ ...draft, assist: e.target.value === "1" })
+                    edit({ ...draft, mode: e.target.value as Mode })
                   }
                 >
-                  <option value="1">Guiada</option>
-                  <option value="0">A pedido</option>
+                  {modeNames.map((name) => (
+                    <option key={name}>{name}</option>
+                  ))}
                 </select>
               </label>
+              <p>{modes[modeOf(draft)]}</p>
               {!!match.moves.length && (
                 <p>La partida actual se guardará en tu historial.</p>
               )}

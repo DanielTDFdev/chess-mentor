@@ -4,14 +4,14 @@ export type Match = {
   moves: string[];
   color: Color;
   level: number;
-  assist: boolean;
+  mode?: import("./mentor").Mode;
   date: number;
 };
 export const initial: Match = {
   moves: [],
   color: "w",
   level: 0,
-  assist: true,
+  mode: "Aprender",
   date: Date.now(),
 };
 export function useSaved<T>(key: string, fallback: T) {
