@@ -23,10 +23,24 @@ jobs:
           const b=await chromium.launch({channel:'chrome'})
           try {
             for(const device of ['Desktop Chrome','Pixel 5']){
+              const audio=await b.newPage({...devices[device]})
+              await audio.addInitScript(()=>{
+                Object.defineProperty(window,'speechSynthesis',{value:undefined})
+                const start=AudioBufferSourceNode.prototype.start
+                AudioBufferSourceNode.prototype.start=function(...args){
+                  const samples=this.buffer.getChannelData(0)
+                  if(this.context.state==='running' && this.buffer.duration>0.4 && samples.some(v=>Math.abs(v)>0.02))document.body.dataset.signal='yes'
+                  return start.apply(this,args)
+                }
+              })
+              await audio.goto('https://danieltdfdev.github.io/chess-mentor/')
+              await audio.locator('.show-me').click()
+              await audio.locator('body[data-signal=yes]').waitFor()
+              await audio.close()
               const p=await b.newPage({...devices[device]})
               await p.addInitScript(()=>{
                 Object.defineProperty(window,'speechSynthesis',{value:{
-                  speak(u){window.phrase=u},cancel(){window.phrase=null}
+                  speak(u){window.phrase=u;u.onstart?.();if(document.querySelector('[data-demo]'))setTimeout(()=>u.onend?.(),200)},cancel(){window.phrase=null}
                 }})
                 Object.defineProperty(window,'SpeechSynthesisUtterance',{value:class{constructor(text){this.text=text}}})
               })
