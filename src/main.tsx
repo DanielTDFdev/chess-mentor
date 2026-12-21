@@ -5,7 +5,7 @@ import {
   ChessKnight,
   GraduationCap,
   ChartNoAxesColumn,
-  Volume2,
+  Music2,
   VolumeX,
   Settings,
   X,
@@ -55,13 +55,15 @@ function App() {
           </nav>
           <div className="icons">
             <button
-              aria-label={audio ? "Silenciar" : "Activar sonido"}
+              aria-label={
+                audio ? "Silenciar las piezas" : "Activar sonido de las piezas"
+              }
               onClick={() => {
                 unlock();
                 sound(!audio);
               }}
             >
-              {audio ? <Volume2 /> : <VolumeX />}
+              {audio ? <Music2 /> : <VolumeX />}
             </button>
             <button
               aria-label="Configuración"
@@ -156,14 +158,14 @@ function App() {
                 />
               </label>
               <label>
-                Sonidos
+                Sonido de las piezas
                 <input
                   type="checkbox"
                   checked={audio}
                   onChange={() => sound(!audio)}
                 />
               </label>
-              <p>Chaskiboom Chess Tutor · v0.3.1</p>
+              <p>Chaskiboom Chess Tutor · v0.3.2</p>
               <p>
                 <a href="./credits.html" target="_blank" rel="noreferrer">
                   Licencias y código de Stockfish

@@ -1065,10 +1065,11 @@ main > details {
   width: 16px;
   height: 16px;
 }
-.no-voice {
+.voice-error {
   font-size: 12px;
   color: var(--muted);
-  margin-left: auto;
+  margin: 10px 0;
+  color: var(--ink);
 }
 @media (prefers-reduced-motion: no-preference) {
   .arrow .guide {

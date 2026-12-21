@@ -120,11 +120,40 @@ test("cada comentario repite solo la explicación elegida con su posición", asy
   await page.getByRole("button", { name: "Practicar", exact: true }).click();
   await expect(page.locator(".repeat-voice")).toHaveCount(0);
 });
-test("sin voz disponible se conservan texto y flechas", async ({ page }) => {
+test("sin voz del navegador, el tutor reproduce audio local con señal", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      const samples = this.buffer!.getChannelData(0);
+      const energy = samples.reduce((n, v) => n + v * v, 0) / samples.length;
+      if (
+        this.context.state === "running" &&
+        energy > 0.00001 &&
+        this.buffer!.duration > 0.4
+      )
+        document.body.dataset.audio = "playing";
+      return start.apply(this, args);
+    };
+  });
+  await loadGame(page, ["e2e4"], false);
+  await page.locator(".repeat-voice").click();
+  await expect(page.locator("body")).toHaveAttribute("data-audio", "playing", {
+    timeout: 10000,
+  });
+  await expect(page.locator(".voice-error")).toHaveCount(0);
+});
+test("sin ningún sistema de voz se conservan texto y flechas", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(window, "AudioContext", { value: undefined }),
+  );
   await loadGame(page, ["e2e4"], false);
   await page.locator(".repeat-voice").click();
   await expect(page.locator(".reading-now")).toHaveCount(0);
-  await expect(page.getByText("Voz no disponible")).toBeVisible();
+  await expect(page.getByText(/No pude reproducir la voz/)).toBeVisible();
   await expect(page.locator(".own")).toContainText("Ocupa el centro");
   await expect(page.locator(".arrow .guide-own")).toBeVisible();
 });
@@ -163,4 +192,21 @@ test("la voz acompaña al ejemplo y se corta al volver", async ({ page }) => {
   await nextPhrase(page);
   await expect(page.locator("[data-demo],.reading-now")).toHaveCount(0);
   expect(await words(page)).toHaveLength(n);
+});
+test("la ayuda habla desde el primer toque y respeta silenciar incluso al recargar", async ({
+  page,
+}) => {
+  await loadGame(page, []);
+  await page.locator(".show-me").click();
+  await expect
+    .poll(async () => (await words(page)).at(-1), { timeout: 15000 })
+    .toMatch(/Mirá tu/);
+  await page.locator(".listen").click();
+  await page.locator(".show-me").click();
+  await page.reload();
+  await page.locator(".show-me").click();
+  await expect(page.locator("[data-demo=move]")).toBeVisible({
+    timeout: 15000,
+  });
+  expect(await words(page)).toHaveLength(0);
 });

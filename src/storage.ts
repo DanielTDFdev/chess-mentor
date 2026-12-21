@@ -38,7 +38,8 @@ let ctx: AudioContext | undefined;
 export function unlock() {
   try {
     ctx ??= new AudioContext();
-    void ctx.resume();
+    void ctx.resume().catch(() => {});
+    return ctx;
   } catch {}
 }
 export function sound(capture: boolean) {

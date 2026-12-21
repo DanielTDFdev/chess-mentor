@@ -1,3 +1,4 @@
+import { narrate } from "./voice";
 import { useState, useEffect, type RefObject } from "react";
 import type { Engine, Analysis } from "./engine";
 import { demonstrate, type Scene } from "./demo";
@@ -8,6 +9,7 @@ export function useDemo(
   engine: RefObject<Engine | null>,
   available: boolean,
   voice: boolean,
+  onVoiceError: (error: boolean) => void,
 ) {
   const [running, run] = useState(false);
   const [frames, setFrames] = useState<Scene[]>([]);
@@ -71,38 +73,29 @@ export function useDemo(
       else seek(index + 1);
     };
     let timer = window.setTimeout(advance, delay);
-    const speak =
-      voice &&
-      window.speechSynthesis &&
-      typeof SpeechSynthesisUtterance !== "undefined";
-    if (speak) {
-      const speech = new SpeechSynthesisUtterance(scene.text);
-      speech.lang = "es-AR";
-      speech.rate = 0.96;
+    let cancel: (() => void) | undefined;
+    if (voice) {
+      clearTimeout(timer);
       const started = performance.now();
-      function finish(ms: number) {
+      function finish(failed: boolean) {
         if (cancelled) return;
-        clearTimeout(timer);
+        onVoiceError(failed);
         timer = window.setTimeout(
           advance,
-          Math.max(ms, delay - (performance.now() - started)),
+          Math.max(280, delay - (performance.now() - started)),
         );
       }
-      speech.onend = () => finish(280);
-      speech.onerror = () => finish(0);
-      try {
-        window.speechSynthesis.speak(speech);
-        clearTimeout(timer);
-        timer = window.setTimeout(advance, delay + 5500);
-      } catch {
-        finish(0);
-      }
+      cancel = narrate(
+        scene.text,
+        () => finish(false),
+        () => finish(true),
+      );
     }
     return () => {
       cancelled = true;
       clearTimeout(timer);
-      if (speak) window.speechSynthesis.cancel();
+      cancel?.();
     };
-  }, [scene, index, frames.length, voice]);
+  }, [scene, index, frames.length, voice, onVoiceError]);
   return { active, scene, start, stop, failed };
 }

@@ -25,7 +25,7 @@ import { type Color, type Square } from "chess.js";
 import { Board, Piece } from "./Board";
 import { Engine, levels, type Analysis } from "./engine";
 import { names, replay, result, risks, san, side } from "./chess";
-import { sound, type Match } from "./storage";
+import { sound, unlock, type Match } from "./storage";
 import type { Dispatch, SetStateAction } from "react";
 
 export function Play({
@@ -58,7 +58,15 @@ export function Play({
     [cursor, seek] = useState<number>(),
     [analysis, report] = useState<Analysis>(),
     [error, fail] = useState(false);
+  const [preference, preferVoice] = useSaved<boolean | null>("voice", null);
   const [voice, setVoice] = useState(false);
+  const [voiceError, reportVoiceError] = useState(false);
+  function changeVoice(value: boolean) {
+    if (value) unlock();
+    preferVoice(value);
+    setVoice(value);
+    reportVoiceError(false);
+  }
   const [quiet, silence] = useState(false);
   const count = moves.length,
     index = cursor ?? count,
@@ -143,7 +151,10 @@ export function Play({
   }
   function reviewMove(i: number, withVoice = false) {
     jump(index - recent.length + 1 + i);
-    if (withVoice) setRepeat(++sequence.current);
+    if (withVoice) {
+      unlock();
+      setRepeat(++sequence.current);
+    }
     const board = boardFrame.current;
     if (board && board.getBoundingClientRect().top < 0)
       board.scrollIntoView({ block: "center" });
@@ -156,6 +167,10 @@ export function Play({
     reset();
   }
   function play(s: string) {
+    if (learn && preference !== false) {
+      unlock();
+      setVoice(true);
+    }
     reset();
     if (solo || replay([...moves, s]).isGameOver()) commit(s);
     else propose(s);
@@ -175,7 +190,14 @@ export function Play({
     ? replay([response], preview.fen()).history({ verbose: true })[0]
     : undefined;
   const ready = active && live && !end && mine && !error && !candidate;
-  const demo = useDemo(moves, analyzed, engine, ready && learn, voice);
+  const demo = useDemo(
+    moves,
+    analyzed,
+    engine,
+    ready && learn,
+    voice,
+    reportVoiceError,
+  );
   const scene = demo.scene;
   const board = scene?.game ?? preview ?? shown;
   const demoBox = useRef<HTMLDivElement>(null);
@@ -522,6 +544,7 @@ export function Play({
                         choose(undefined);
                         resetSelection((n) => n + 1);
                         silence(true);
+                        if (preference !== false) changeVoice(true);
                         demo.start();
                       }}
                     >
@@ -567,9 +590,10 @@ export function Play({
                       : "Tu mentor"}
                 {showNotes && (
                   <Narrator
+                    onVoiceError={reportVoiceError}
                     enabled={voice}
                     set={(v) => {
-                      setVoice(v);
+                      changeVoice(v);
                       if (!demo.active) silence(false);
                     }}
                     onSpeak={setSpeaking}
@@ -595,6 +619,12 @@ export function Play({
                   />
                 )}
               </h2>
+              {voiceError && (
+                <div className="voice-error" role="status">
+                  No pude reproducir la voz. Revisá el volumen multimedia y
+                  volvé a activar la voz.
+                </div>
+              )}
               {demo.active ? (
                 <p className="demo-line" aria-live="polite">
                   <span className={scene ? "reading-now" : ""}>
@@ -650,6 +680,10 @@ export function Play({
                 className="primary continue-turn"
                 onClick={() => {
                   setRepeat(undefined);
+                  if (preference !== false) {
+                    unlock();
+                    setVoice(true);
+                  }
                   release(match);
                   const board = boardFrame.current;
                   if (board && board.getBoundingClientRect().top < 0)

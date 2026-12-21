@@ -10,6 +10,7 @@ const position = (page: Page) =>
 test("una sola ayuda muestra la secuencia en el tablero y restaura la partida", async ({
   page,
 }) => {
+  test.setTimeout(50000);
   await page.goto("./");
   const initial = await position(page);
   const saved = () =>
@@ -24,12 +25,14 @@ test("una sola ayuda muestra la secuencia en el tablero y restaura la partida", 
   await expect(page.locator("[data-demo=focus] .selected .piece")).toBeVisible({
     timeout: 15000,
   });
-  await expect(page.locator("[data-demo=move] .guide-solution")).toBeVisible();
+  await expect(page.locator("[data-demo=move] .guide-solution")).toBeVisible({
+    timeout: 10000,
+  });
   expect(await position(page)).not.toEqual(initial);
   await expect(page.locator(".board")).toHaveCount(1);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.locator("[data-demo=reply] .guide-rival")).toBeVisible({
-    timeout: 10000,
+    timeout: 15000,
   });
   await expect(page.locator(".demo-line")).not.toContainText(/[a-h][1-8]/);
   await expect(help(page)).toBeVisible({ timeout: 13000 });

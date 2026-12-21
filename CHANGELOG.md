@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## 0.3.2
+
+- El tutor habla al jugar o pedir una demostración en Aprender, salvo que lo silencies. Recuerda tu elección y usa una voz local si el navegador no puede leer en español. El control de efectos de las piezas es independiente.
+
 ## 0.3.1
 
 - En Aprender, «¿Qué harías vos?» reemplaza las pistas, el menú de preguntas y la comparación en otra ventana. El ejemplo termina solo y conserva el turno y el historial.

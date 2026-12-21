@@ -1,6 +1,7 @@
+import { narrate } from "./voice";
 import type { Color, Move } from "chess.js";
 import { describe, type Phrase, type Arrow } from "./mentor";
-import { Fragment, useLayoutEffect, useState, useRef } from "react";
+import { Fragment, useLayoutEffect, useRef } from "react";
 import { Volume2, VolumeX, MoveUpRight, RotateCcw } from "lucide-react";
 export function Reading({
   phrases,
@@ -101,6 +102,7 @@ export function Commentary({
 
 export type Spoken = { phrase: number; index?: number; arrow?: Arrow };
 export function Narrator({
+  onVoiceError,
   enabled,
   set,
   moves,
@@ -114,6 +116,7 @@ export function Narrator({
   moves: Move[];
   color: Color;
   intro: Phrase[];
+  onVoiceError: (error: boolean) => void;
   enabled: boolean;
   set: (value: boolean) => void;
   active: boolean;
@@ -122,18 +125,15 @@ export function Narrator({
   repeat?: number;
 }) {
   const handled = useRef<number | undefined>(undefined);
-  const [failed, setFailed] = useState<number>();
-  const supported =
-    !!window.speechSynthesis && typeof SpeechSynthesisUtterance !== "undefined";
   const first = moves[0],
     second = moves[1];
   // Identical phrases must not restart speech on a board redraw.
   const opening = first ? "" : JSON.stringify(intro);
   useLayoutEffect(() => {
     const once = repeat !== undefined && handled.current !== repeat;
-    if (!supported || (!enabled && !once) || !active) return;
+    if ((!enabled && !once) || !active) return;
     if (once) handled.current = repeat;
-    let cancelled = false;
+    let cancel: (() => void) | undefined;
     const queue = first
       ? [first, second].flatMap((move, index) => {
           if (!move || (!index && second && (once || startAtReply))) return [];
@@ -150,28 +150,23 @@ export function Narrator({
         }));
     function speak(position: number) {
       const { text, index, arrow, phrase } = queue[position];
-      const speech = new SpeechSynthesisUtterance(text);
-      speech.lang = "es-AR";
-      speech.rate = 0.96;
       onSpeak({ index, arrow, phrase });
-      speech.onend = () => {
-        if (cancelled) return;
-        if (position + 1 < queue.length) speak(position + 1);
-        else onSpeak();
-      };
-      speech.onerror = () => {
-        if (!cancelled) {
+      onVoiceError(false);
+      cancel = narrate(
+        text,
+        () => {
+          if (position + 1 < queue.length) speak(position + 1);
+          else onSpeak();
+        },
+        () => {
           onSpeak();
-          if (once) setFailed(repeat);
-          else set(false);
-        }
-      };
-      window.speechSynthesis.speak(speech);
+          onVoiceError(true);
+        },
+      );
     }
     if (queue.length) speak(0);
     return () => {
-      cancelled = true;
-      window.speechSynthesis.cancel();
+      cancel?.();
       onSpeak();
     };
   }, [
@@ -181,18 +176,11 @@ export function Narrator({
     opening,
     enabled,
     active,
-    supported,
+    onVoiceError,
     onSpeak,
     startAtReply,
     repeat,
   ]);
-  if (repeat !== undefined && (!supported || failed === repeat))
-    return (
-      <span role="status" className="no-voice">
-        Voz no disponible
-      </span>
-    );
-  if (!supported) return null;
   return (
     <button
       type="button"
