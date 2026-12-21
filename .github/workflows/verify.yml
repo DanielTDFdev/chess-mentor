@@ -1,0 +1,43 @@
+name: Verificar Chess Mentor en GitHub Pages
+on:
+  push:
+    branches: [test/pages-v01]
+permissions:
+  contents: read
+jobs:
+  public:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Jugar desde la web publicada en dos tamaños de pantalla
+        run: |
+          node --input-type=module <<'JS'
+          import {chromium,devices} from '@playwright/test'
+          import assert from 'node:assert/strict'
+          const b=await chromium.launch({channel:'chrome'})
+          try {
+            for(const device of ['Desktop Chrome','Pixel 5']){
+              const p=await b.newPage({...devices[device]})
+              const response=await p.goto('https://danieltdfdev.github.io/chess-mentor/')
+              assert.equal(response.status(),200)
+              await p.locator('.cell').first().waitFor()
+              assert.equal(await p.locator('.cell').count(),64)
+              assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+              for(const s of ['e2','e4']){
+                const square=p.locator('[data-square='+s+']')
+                if(device==='Pixel 5')await square.tap()
+                else await square.click()
+              }
+              await p.locator('.row button').nth(1).waitFor()
+              await p.getByLabel('Mostrar mejor jugada').click()
+              await p.locator('.arrow').waitFor()
+              await p.close()
+            }
+          } finally {await b.close()}
+          JS
