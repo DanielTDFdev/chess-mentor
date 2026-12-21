@@ -1,4 +1,4 @@
-import { Chess, type Color, type Move, type Square } from "chess.js";
+import { Chess, type Color, type Move } from "chess.js";
 import { annotate, route, type Arrow } from "./mentor.ts";
 
 // Two effects can describe the same square (e.g. a center pawn under attack).
@@ -27,7 +27,4 @@ export function moveGuides(m: Move, player: Color, reply?: Move) {
 
 export function opening(): Arrow[] {
   return [route("e2", "e4", "own"), route("d2", "d4", "own")];
-}
-export function solution(pair: readonly Square[] | undefined) {
-  return pair ? [route(pair[0], pair[1], "solution")] : [];
 }

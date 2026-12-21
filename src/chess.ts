@@ -1,5 +1,5 @@
 import { Chess, type Color, type Move, type Square } from "chess.js";
-import type { Analysis } from "./engine.ts";
+
 export const names = {
   p: "peón",
   n: "caballo",
@@ -125,45 +125,7 @@ export function reason(m: Move) {
   const protectedPiece = seen.find((p) => p?.type !== "k");
   if (protectedPiece)
     return "Así protegés tu " + names[protectedPiece.type] + ".";
-  return "Probá la jugada para ver cómo podría responder el rival.";
-}
-export function hint(g: Chess, a: Analysis | undefined, n: number) {
-  if (!a) return { text: "Estoy analizando la posición…" };
-  const m = new Chess(g.fen()).move(a.best);
-  const piece = names[m.piece];
-  if (n === 1)
-    return {
-      text: g.inCheck()
-        ? "¿Podés tapar el jaque, capturar al atacante o mover el rey?"
-        : m.captured
-          ? "¿Qué pieza rival podés capturar?"
-          : m.san.includes("#")
-            ? "¿Podés dar un jaque sin escapatoria?"
-            : "¿Qué pieza podría ayudar más si la movieras? Mirá qué podrías atacar o proteger con ella.",
-    };
-  if (n === 2)
-    return {
-      text: "Mirá tu " + piece + ". ¿Adónde podría ir?",
-      mark: m.from,
-    };
-  if (n === 3)
-    return {
-      text: m.san.includes("#")
-        ? "Buscá un jaque que cubra todas las salidas del rey."
-        : m.captured
-          ? "Podés capturar su " +
-            names[m.captured] +
-            ". ¿Podría el rival capturar tu pieza después?"
-          : m.san.includes("+")
-            ? "Hay una oportunidad de dar jaque. ¿Qué respuestas le quedarían al rival?"
-            : reason(m),
-      mark: m.from,
-    };
-  return {
-    text: "Yo movería tu " + piece + " acá. " + reason(m),
-    mark: m.from,
-    arrow: [m.from, m.to] as const,
-  };
+  return "Fijate qué cambia cuando el rival responde.";
 }
 export const lessons = [
   {

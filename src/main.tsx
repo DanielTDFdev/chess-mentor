@@ -163,7 +163,7 @@ function App() {
                   onChange={() => sound(!audio)}
                 />
               </label>
-              <p>Chaskiboom Chess Tutor · v0.3.0</p>
+              <p>Chaskiboom Chess Tutor · v0.3.1</p>
               <p>
                 <a href="./credits.html" target="_blank" rel="noreferrer">
                   Licencias y código de Stockfish

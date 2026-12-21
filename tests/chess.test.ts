@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Chess } from "chess.js";
-import { replay, lessons, hint, risks, result } from "../src/chess.ts";
+import { replay, lessons, risks, result } from "../src/chess.ts";
 test("rechaza movimientos ilegales y jaque propio", () => {
   assert.throws(() => replay(["e2e5"]));
   assert.throws(() => replay(["e2f2"], "4r1k1/8/8/8/8/8/4R3/4K3 w - - 0 1"));
@@ -53,12 +53,36 @@ test("cada lección tiene una solución legal y cumple su objetivo", () => {
   assert.ok(games[2].inCheck() && games[2].attackers("h8", "w").includes("f7"));
   assert.ok(games[3].isCheckmate());
 });
-test("las pistas progresan sin alterar el tablero", () => {
-  const g = new Chess(),
-    a = { fen: g.fen(), best: "e2e4", score: 0.2, line: [] };
-  assert.match(hint(g, a, 1).text, /¿/);
-  assert.equal(hint(g, a, 2).mark, "e2");
-  assert.equal(hint(g, a, 3).arrow, undefined);
-  assert.deepEqual(hint(g, a, 4).arrow, ["e2", "e4"]);
-  assert.equal(g.fen(), a.fen);
+test("la demostración termina si hay mate y respeta la posición de negras", async () => {
+  const { demonstrate } = await import("../src/demo.ts");
+  const moves = ["f3", "e5", "g4"];
+  const fen = replay(moves).fen();
+  const frames = await demonstrate(
+    moves,
+    { fen, best: "d8h4", score: -100, line: [] },
+    async () => {
+      throw new Error("No hay respuesta");
+    },
+  );
+  assert.equal(frames.length, 2);
+  assert.equal(frames[0].game.fen(), fen);
+  assert.equal(frames[0].mark, "d8");
+  assert.ok(frames[1].game.isCheckmate());
+  assert.match(frames[1].text, /mate/);
+});
+test("si falta la respuesta se analiza la posición sugerida sin alterar el historial", async () => {
+  const { demonstrate } = await import("../src/demo.ts");
+  const moves = ["e4"];
+  const fen = replay(moves).fen();
+  const frames = await demonstrate(
+    moves,
+    { fen, best: "d7d5", score: 0, line: [] },
+    async (next) => {
+      assert.equal(next, replay(["e4", "d5"]).fen());
+      return "e4d5";
+    },
+  );
+  assert.equal(frames[2].game.fen(), replay(["e4", "d5", "exd5"]).fen());
+  assert.match(frames[2].text, /capturar tu peón/);
+  assert.deepEqual(moves, ["e4"]);
 });

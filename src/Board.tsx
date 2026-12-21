@@ -18,6 +18,7 @@ type Props = {
   arrows?: Arrow[];
   repeat?: number;
   assist: boolean;
+  animateLast?: boolean;
   onSelect?: (s?: Square) => void;
 };
 export function Board({
@@ -28,6 +29,7 @@ export function Board({
   arrows = [],
   repeat,
   assist,
+  animateLast = true,
   onSelect,
 }: Props) {
   const [selected, setSelected] = useState<Square>();
@@ -105,7 +107,7 @@ export function Board({
         const check =
           p?.type === "k" && p.color === game.turn() && game.inCheck();
         const active = selected === s;
-        const animate = last?.to === s && !drag;
+        const animate = animateLast && last?.to === s && !drag;
         return (
           <button
             key={s}

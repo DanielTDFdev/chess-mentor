@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## 0.3.1
+
+- En Aprender, «¿Qué harías vos?» reemplaza las pistas, el menú de preguntas y la comparación en otra ventana. El ejemplo termina solo y conserva el turno y el historial.
+- El tablero empieza despejado. Si una jugada necesita revisión, se muestra el peligro en el tablero de la partida.
+
 ## 0.3.0
 
 - En Aprender, podés ensayar dos movimientos desde la misma posición y ver cómo podría responder el rival sin tocar el historial.

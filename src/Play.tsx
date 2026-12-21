@@ -1,17 +1,10 @@
-import { Trial } from "./Trial";
-import { distinct, moveGuides, opening, solution } from "./guides";
-import { annotate, route, type Arrow, type Phrase } from "./mentor";
+import { useDemo } from "./useDemo";
+import { distinct, moveGuides, opening } from "./guides";
+import { route, type Arrow, type Phrase } from "./mentor";
 import { ArrowKey } from "./Arrows";
 import { useSaved } from "./storage";
 import { Commentary, Reading, Narrator, type Spoken } from "./Commentary";
-import {
-  modeOf,
-  modes,
-  modeNames,
-  selection,
-  caution,
-  explain,
-} from "./mentor";
+import { modeOf, modes, modeNames, selection, caution } from "./mentor";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Bot,
@@ -26,22 +19,15 @@ import {
   Undo2,
   ArrowDownUp,
   Plus,
-  ScanEye,
-  MessageCircleQuestion,
-  ChevronDown,
+  Square as Stop,
 } from "lucide-react";
 import { type Color, type Square } from "chess.js";
 import { Board, Piece } from "./Board";
 import { Engine, levels, type Analysis } from "./engine";
-import { hint, names, replay, result, risks, san, side } from "./chess";
+import { names, replay, result, risks, san, side } from "./chess";
 import { sound, type Match } from "./storage";
 import type { Dispatch, SetStateAction } from "react";
 
-const questions = [
-  "¿Qué debería estar pensando ahora?",
-  "¿Qué cambió con su jugada?",
-  "¿Qué logré con mi jugada?",
-];
 export function Play({
   match,
   save,
@@ -72,10 +58,8 @@ export function Play({
     [cursor, seek] = useState<number>(),
     [analysis, report] = useState<Analysis>(),
     [error, fail] = useState(false);
-  const [trial, tryMoves] = useState(false);
-  const [step, setStep] = useState(0),
-    [question, ask] = useState(-1),
-    [review, note] = useState("");
+  const [voice, setVoice] = useState(false);
+  const [quiet, silence] = useState(false);
   const count = moves.length,
     index = cursor ?? count,
     live = index === count;
@@ -145,8 +129,8 @@ export function Play({
   }, [match, end, active, candidate, waiting]);
   function reset() {
     setRepeat(undefined);
-    ask(-1);
-    setStep(0);
+    demo.stop();
+    silence(false);
     choose(undefined);
     propose("");
     warn("");
@@ -164,21 +148,12 @@ export function Play({
     if (board && board.getBoundingClientRect().top < 0)
       board.scrollIntoView({ block: "center" });
   }
-  function exitTrial() {
-    tryMoves(false);
-    requestAnimationFrame(() => {
-      const frame = boardFrame.current;
-      if (frame && frame.getBoundingClientRect().top < 0)
-        frame.scrollIntoView({ block: "center" });
-    });
-  }
   function undo() {
     release(undefined);
     const remove = mine ? 2 : 1;
     save({ ...match, moves: moves.slice(0, -remove) });
     seek(undefined);
     reset();
-    note("");
   }
   function play(s: string) {
     reset();
@@ -189,7 +164,7 @@ export function Play({
     const m = replay([s], game.fen()).history({ verbose: true })[0];
     if (audioRef.current) sound(!!m.captured);
     save({ ...match, moves: [...moves, s] });
-    note(warning);
+
     reset();
   }
   const preview =
@@ -200,6 +175,24 @@ export function Play({
     ? replay([response], preview.fen()).history({ verbose: true })[0]
     : undefined;
   const ready = active && live && !end && mine && !error && !candidate;
+  const demo = useDemo(moves, analyzed, engine, ready && learn, voice);
+  const scene = demo.scene;
+  const board = scene?.game ?? preview ?? shown;
+  const demoBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!demo.active && !preview) return;
+    const frame = boardFrame.current;
+    const info = demoBox.current;
+    if (!frame || !info) return;
+    const top = frame.getBoundingClientRect().top;
+    const bottom = info.getBoundingClientRect().bottom;
+    if (
+      top < 0 ||
+      bottom > innerHeight ||
+      (innerWidth > 840 && frame.getBoundingClientRect().bottom > innerHeight)
+    )
+      window.scrollBy({ top: top - 12 });
+  }, [demo.active, preview?.fen()]);
   const showNotes = !!end || learn;
   const recent = history.slice(
     Math.max(0, index - (live && last?.color !== color ? 2 : 1)),
@@ -218,29 +211,18 @@ export function Play({
         : "") +
       "Ninguna de tus otras piezas la protege."
     : "";
-  const advice = step && ready ? hint(game, analyzed, step) : undefined;
   const selected =
-    chosen &&
-    learn &&
-    ready &&
-    !step &&
-    question < 0 &&
-    shown.get(chosen)?.color === color
+    chosen && learn && ready && shown.get(chosen)?.color === color
       ? selection(game, chosen)
       : undefined;
   const showGuides = visible || repeat !== undefined;
   const focus =
-    repeat !== undefined
-      ? last
-      : question === 2
-        ? history.at(-2)
-        : question < 0 && speaking?.index !== undefined
-          ? recent[speaking.index]
-          : last;
+    repeat === undefined && speaking?.index !== undefined
+      ? recent[speaking.index]
+      : last;
   let arrows: Arrow[] = [];
   if (learn && !error) {
-    if (advice) arrows = solution(advice.arrow);
-    else if (showGuides) {
+    if (showGuides) {
       if (candidate)
         arrows = [
           route(
@@ -249,7 +231,7 @@ export function Play({
             "own",
           ),
         ];
-      else if (selected && question < 0) arrows = distinct(selected.arrows);
+      else if (selected) arrows = distinct(selected.arrows);
       else if (focus) {
         arrows = moveGuides(focus, color, focus === last ? undefined : last);
         if (ready && focus === last && target?.attack && !game.inCheck())
@@ -257,11 +239,12 @@ export function Play({
             route(target.attack, target.square, "attack"),
             ...arrows,
           ]);
-      } else if (ready && !count && question < 0) arrows = opening();
+      } else if (ready && !count && voice && !quiet) arrows = opening();
     }
   }
-  let title = "Controlá el centro",
-    text = "Podés empezar con uno de los dos peones del medio.";
+  let title = "¿Cómo arrancás?",
+    text =
+      "Elegí tu primera jugada. Si dudás, te muestro una idea en el tablero.";
   let mark: Square | undefined;
   if (count) {
     title = "Tu próximo paso";
@@ -289,32 +272,6 @@ export function Play({
     title = "Explorá tus opciones";
     text = selected.text;
     mark = undefined;
-  }
-  if (question === 0) {
-    title = "Antes de mover";
-    text =
-      threat ||
-      (dangers.length
-        ? "Tu " +
-          names[dangers[0].type] +
-          " está sin defensa. Fijate si podría quedar bajo ataque."
-        : "Tus piezas se protegen entre sí. Fijate si podés atacar alguna del rival.");
-  }
-  if (question === 1) {
-    title = "La jugada del rival";
-    text = last
-      ? explain(last) + " " + threat
-      : "El rival todavía no movió. Observá cómo disputa el centro.";
-  }
-  if (question === 2) {
-    title = "Tu última jugada";
-    const own = history.at(-2);
-    text = own ? explain(own) + " " + review : "Todavía no hiciste una jugada.";
-  }
-  if (advice) {
-    title = step === 4 ? "Mi sugerencia" : "Pista " + step + " de 3";
-    text = advice.text;
-    mark = advice.mark;
   }
   if (candidate) {
     title = "Revisando tu jugada…";
@@ -345,22 +302,9 @@ export function Play({
     text = "No pude cargar Stockfish. Revisá tu conexión y recargá la página.";
   }
   let intro: Phrase[] = [{ text, arrow: arrows[0] }];
-  if (learn && !error && !advice && !candidate && !end && live && ready) {
-    if (question === 1 || question === 2) {
-      if (focus) {
-        intro = annotate(focus, color).phrases.slice(1);
-        const extra = question === 1 ? threat : review;
-        if (extra)
-          intro.push({
-            text: extra,
-            arrow:
-              question === 1 && target?.attack
-                ? route(target.attack, target.square, "attack")
-                : undefined,
-          });
-      }
-    } else if (question < 0 && selected?.phrases) intro = selected.phrases;
-    else if (question < 0 && !count && !selected) {
+  if (learn && ready) {
+    if (selected?.phrases) intro = selected.phrases;
+    else if (voice && !quiet && !count && !selected) {
       const [king, queen] = opening();
       intro = [
         {
@@ -374,11 +318,21 @@ export function Play({
       ];
     }
   }
+  if (quiet && ready && !demo.active && !demo.failed) {
+    title = "Ahora te toca";
+    intro = [
+      {
+        text: "La posición volvió a quedar como estaba. Jugá la que vos elijas.",
+      },
+    ];
+  }
   if (speaking && learn) {
     const a = speaking.arrow;
     arrows =
       a && arrows.some((g) => g.from === a.from && g.to === a.to) ? [a] : [];
   }
+  if (demo.active) arrows = scene?.arrow ? [scene.arrow] : [];
+  if (counter) arrows = [route(counter.from, counter.to, "attack")];
   const score = game.isCheckmate()
     ? mine
       ? color === "w"
@@ -416,21 +370,7 @@ export function Play({
   }
   return (
     <>
-      {trial && ready && learn && (
-        <Trial
-          moves={moves}
-          orientation={orientation}
-          best={analyzed?.best}
-          initial={step === 4 ? analyzed?.best : undefined}
-          close={exitTrial}
-          play={(s) => {
-            exitTrial();
-            resetSelection((n) => n + 1);
-            play(s);
-          }}
-        />
-      )}
-      {warning && candidate && active && (
+      {warning && candidate && active && !learn && (
         <dialog
           className="warning"
           aria-label="Antes de mover"
@@ -444,24 +384,6 @@ export function Play({
             Si movés tu {names[game.get(candidate.slice(0, 2) as Square)!.type]}
             …
           </p>
-          {preview && counter && (
-            <div className="warning-board" inert>
-              <Board
-                game={preview}
-                orientation={orientation}
-                assist={false}
-                arrows={[
-                  route(
-                    counter.from,
-                    counter.to,
-                    counter.captured || counter.san.includes("#")
-                      ? "attack"
-                      : "rival",
-                  ),
-                ]}
-              />
-            </div>
-          )}
           <p>{warning}</p>
           <button className="primary" onClick={reset}>
             Pensarlo de nuevo
@@ -473,15 +395,19 @@ export function Play({
         <h1>{solo ? "Partida libre" : "Partida asistida"}</h1>
         <span className="status">
           <i />
-          {end
-            ? "Finalizada"
-            : !live
-              ? "Revisión"
-              : mine
-                ? "Tu turno"
-                : paused
-                  ? "En pausa"
-                  : "Turno rival"}
+          {demo.active
+            ? "Ejemplo"
+            : preview
+              ? "Antes de mover"
+              : end
+                ? "Finalizada"
+                : !live
+                  ? "Revisión"
+                  : mine
+                    ? "Tu turno"
+                    : paused
+                      ? "En pausa"
+                      : "Turno rival"}
         </span>
         <div className="modes" role="group" aria-label="Modo de juego">
           {modeNames.map((name) => (
@@ -492,7 +418,7 @@ export function Play({
               onClick={() => {
                 if (mode === name) return;
                 reset();
-                note("");
+
                 save({ ...match, mode: name });
               }}
             >
@@ -500,7 +426,13 @@ export function Play({
             </button>
           ))}
         </div>
-        <button className="primary" onClick={newGame}>
+        <button
+          className="primary"
+          onClick={() => {
+            demo.stop();
+            newGame();
+          }}
+        >
           <Plus />
           Nueva partida
         </button>
@@ -508,8 +440,12 @@ export function Play({
       <div className="layout">
         <div className="table">
           {player(orientation === "w" ? "b" : "w")}
-          <div className="frame" ref={boardFrame}>
-            {learn && live && (
+          <div
+            className="frame"
+            ref={boardFrame}
+            data-demo={demo.active ? (scene?.stage ?? "thinking") : undefined}
+          >
+            {learn && live && !demo.active && !preview && (
               <div
                 className="evaluation"
                 title="Evaluación de la partida actual, desde las blancas"
@@ -530,26 +466,24 @@ export function Play({
               </div>
             )}
             <Board
-              key={shown.fen() + orientation + mode + boardReset}
-              game={shown}
+              key={board.fen() + orientation + mode + boardReset}
+              game={board}
+              animateLast={!quiet || !!scene?.arrow || !!preview}
               orientation={orientation}
-              play={ready ? play : undefined}
-              mark={ready ? mark : undefined}
+              play={ready && !demo.active ? play : undefined}
+              mark={demo.active ? scene?.mark : ready ? mark : undefined}
               arrows={arrows}
               repeat={repeat}
               assist={learn}
               onSelect={(s) => {
                 setRepeat(undefined);
                 choose(s);
-                if (s) {
-                  ask(-1);
-                  setStep(0);
-                }
+                if (s) silence(false);
               }}
             />
           </div>
           {player(orientation)}
-          {learn && (
+          {learn && !demo.active && !preview && (
             <ArrowKey
               arrows={arrows}
               visible={showGuides}
@@ -562,17 +496,82 @@ export function Play({
         </div>
         <aside>
           <section className={paused ? "mentor paused" : "mentor"}>
+            {learn && (ready || preview) && (
+              <div ref={demoBox} className="coach-action">
+                {preview ? (
+                  <div className="inline-warning" role="alert">
+                    <strong>Antes de mover</strong>
+                    <p>{warning}</p>
+                    <button className="primary" onClick={reset}>
+                      Pensarlo de nuevo
+                    </button>
+                    <button onClick={() => commit(candidate)}>
+                      Jugar igual
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <button
+                      className="primary show-me"
+                      onClick={() => {
+                        if (demo.active) {
+                          demo.stop();
+                          return;
+                        }
+                        setRepeat(undefined);
+                        choose(undefined);
+                        resetSelection((n) => n + 1);
+                        silence(true);
+                        demo.start();
+                      }}
+                    >
+                      {demo.active ? (
+                        <>
+                          <Stop />
+                          Volver a la partida
+                        </>
+                      ) : (
+                        <>
+                          <Lightbulb />
+                          ¿Qué harías vos?
+                        </>
+                      )}
+                    </button>
+                    {demo.failed && (
+                      <p role="status">
+                        No pude mostrar el ejemplo. Podés volver a intentarlo.
+                      </p>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
             <div
+              hidden={!!preview}
               className={
-                "intro" +
-                (count || chosen || step || question >= 0 ? " compact" : "")
+                "intro" + (count || chosen || demo.active ? " compact" : "")
               }
             >
               <h2>
                 <Sparkles />
-                {end ? "Revisión" : solo ? "Jugar" : "Tu mentor"}
+                {demo.active
+                  ? scene?.stage === "reply"
+                    ? "Una respuesta posible"
+                    : scene?.stage === "move"
+                      ? "Mi jugada"
+                      : "Mirá el tablero"
+                  : end
+                    ? "Revisión"
+                    : solo
+                      ? "Jugar"
+                      : "Tu mentor"}
                 {showNotes && (
                   <Narrator
+                    enabled={voice}
+                    set={(v) => {
+                      setVoice(v);
+                      if (!demo.active) silence(false);
+                    }}
                     onSpeak={setSpeaking}
                     repeat={repeat}
                     startAtReply={
@@ -581,15 +580,14 @@ export function Play({
                       mine &&
                       released?.moves.length === count - 1
                     }
-                    moves={
-                      learn && (selected || question >= 0 || step) ? [] : recent
-                    }
+                    moves={learn && selected ? [] : recent}
                     color={color}
                     intro={intro}
                     active={
                       active &&
                       !error &&
-                      !trial &&
+                      !demo.active &&
+                      !quiet &&
                       !warning &&
                       !candidate &&
                       (mine || paused || !live || !!end)
@@ -597,30 +595,40 @@ export function Play({
                   />
                 )}
               </h2>
-              <h3>{title}</h3>
-              <p aria-live="polite">
-                {learn ? (
-                  <Reading
-                    phrases={intro}
-                    current={
-                      speaking?.index === undefined
-                        ? speaking?.phrase
-                        : undefined
-                    }
-                  />
-                ) : (
-                  text
-                )}
-              </p>
+              {demo.active ? (
+                <p className="demo-line" aria-live="polite">
+                  <span className={scene ? "reading-now" : ""}>
+                    {scene?.text ?? "Estoy mirando la posición…"}
+                  </span>
+                </p>
+              ) : (
+                <>
+                  <h3>{title}</h3>
+                  <p aria-live="polite">
+                    {learn ? (
+                      <Reading
+                        phrases={intro}
+                        current={
+                          speaking?.index === undefined
+                            ? speaking?.phrase
+                            : undefined
+                        }
+                      />
+                    ) : (
+                      text
+                    )}
+                  </p>
+                </>
+              )}
             </div>
-            {showNotes && index > 0 && (
+            {!demo.active && !preview && showNotes && index > 0 && (
               <Commentary
                 learn={learn}
                 speaking={speaking}
                 moves={recent}
                 color={color}
                 selected={
-                  learn && showGuides && !chosen && !step && !candidate
+                  learn && showGuides && !chosen && !candidate
                     ? focus
                     : undefined
                 }
@@ -651,11 +659,6 @@ export function Play({
                 Continuar <ChevronRight />
               </button>
             )}
-            {showNotes && index > 0 && live && count > 2 && !paused && (
-              <small className="history-tip">
-                Tocá una jugada del historial para volver a su explicación.
-              </small>
-            )}
             {end && live && count > 1 && (
               <button className="primary replay" onClick={() => jump(1)}>
                 Revisar desde la primera jugada
@@ -666,69 +669,8 @@ export function Play({
                 {end ? "Volver al final" : "Volver a la partida"}
               </button>
             )}
-            {learn && live && !end && !paused && (
-              <>
-                <button
-                  className="try-moves"
-                  disabled={!ready}
-                  onClick={() => {
-                    setRepeat(undefined);
-                    tryMoves(true);
-                  }}
-                >
-                  <ScanEye />
-                  Probar jugadas
-                </button>
-                <div className="help">
-                  <button
-                    disabled={!ready}
-                    onClick={() => {
-                      setRepeat(undefined);
-                      ask(-1);
-                      setStep(Math.min(step + 1, 4));
-                    }}
-                  >
-                    <Lightbulb />
-                    {step === 3 ? "Ver solución" : "Dame una pista"}
-                  </button>
-                  <button
-                    disabled={!ready}
-                    aria-label="Mostrar mejor jugada"
-                    onClick={() => {
-                      setRepeat(undefined);
-                      ask(-1);
-                      setStep(step === 4 ? 0 : 4);
-                    }}
-                  >
-                    <ScanEye />
-                    {step === 4 ? "Ocultar jugada" : "Mejor jugada"}
-                  </button>
-                </div>
-                <details>
-                  <summary>
-                    <MessageCircleQuestion />
-                    Preguntale al mentor
-                    <ChevronDown />
-                  </summary>
-                  {questions.map((q, i) => (
-                    <button
-                      key={q}
-                      disabled={!ready}
-                      onClick={(e) => {
-                        setStep(0);
-                        setRepeat(undefined);
-                        ask(i);
-                        e.currentTarget.closest("details")!.open = false;
-                      }}
-                    >
-                      {q}
-                    </button>
-                  ))}
-                </details>
-              </>
-            )}
           </section>
-          <section className="history">
+          <section className="history" inert={!!preview}>
             <h2>
               <History />
               Historial de jugadas

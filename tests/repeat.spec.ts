@@ -142,3 +142,25 @@ test("la presentación y la pieza seleccionada se explican de a una flecha", asy
   await nextPhrase(page);
   await checkPhrase(page, /Ocupa el centro/, "e4", "d5");
 });
+test("la voz acompaña al ejemplo y se corta al volver", async ({ page }) => {
+  await loadGame(page, []);
+  await page.locator(".listen").click();
+  await page.locator(".show-me").click();
+  await expect(page.locator("[data-demo=focus]")).toBeVisible({
+    timeout: 15000,
+  });
+  await expect.poll(async () => (await words(page)).at(-1)).toMatch(/Mirá tu/);
+  await nextPhrase(page);
+  await expect(page.locator("[data-demo=move]")).toBeVisible();
+  await expect
+    .poll(async () => (await words(page)).at(-1))
+    .toMatch(/Yo movería/);
+  await expect(page.locator(".reading-now")).toHaveText(
+    (await words(page)).at(-1)!,
+  );
+  const n = (await words(page)).length;
+  await page.locator(".show-me").click();
+  await nextPhrase(page);
+  await expect(page.locator("[data-demo],.reading-now")).toHaveCount(0);
+  expect(await words(page)).toHaveLength(n);
+});

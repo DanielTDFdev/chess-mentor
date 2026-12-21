@@ -1,6 +1,6 @@
 # Chaskiboom Chess Tutor
 
-Tutor de ajedrez en castellano argentino. La v0.3.0 permite practicar contra Stockfish, pedir pistas y resolver cuatro lecciones. Funciona en el navegador sin cuentas, claves ni servidor de aplicación.
+Tutor de ajedrez en castellano argentino. La v0.3.1 permite practicar contra Stockfish, ver una demostración y resolver cuatro lecciones. Funciona en el navegador sin cuentas, claves ni servidor de aplicación.
 
 ## Ejecución
 
@@ -19,9 +19,9 @@ Abrí la dirección que imprime Vite o entrá a [Chaskiboom Chess Tutor](https:/
 - **Practicar** avisa antes de un posible error importante. Podés volver a pensar o confirmar la jugada.
 - **Jugar** oculta las sugerencias, los destinos legales y la evaluación. Cuando termine la partida, elegí **Revisar desde la primera jugada** y avanzá con las flechas del historial.
 
-En tu turno, tocá **Probar jugadas** y mové una pieza o elegí **Probar sugerencia**. Tocá **Ver respuesta del rival** para ver una continuación posible calculada por Stockfish. Con **Probar otra** volvés a la misma posición para ensayar una segunda idea. Alterná entre A y B. **Volver sin jugar** descarta los ensayos y **Jugar esta en la partida** envía solo tu jugada a la revisión habitual. Las explicaciones nombran las piezas y usan las flechas para señalar dónde mirar.
+En tu turno, tocá **¿Qué harías vos?**. El profesor señala la pieza, muestra su jugada y una respuesta posible del rival en el mismo tablero. Después vuelve a la posición original sin guardar los movimientos del ejemplo. Podés cortar la demostración con **Volver a la partida** o la tecla Escape. Si activaste la voz, el profesor acompaña cada paso con una explicación.
 
-En **Aprender**, las flechas verdes muestran tu movimiento o el ejemplo propuesto y las violetas muestran el del rival. El rojo indica ataque y el azul muestra control, defensa o líneas que se abren. Las pistas iniciales ocultan las flechas y la solución aparece en naranja al pedirla. Usá **Ver flechas** junto a un comentario para repasar la posición exacta. El botón **Flechas** guarda la visibilidad de las explicaciones automáticas. Al activar **Escuchar** se resalta la jugada que se está leyendo.
+En **Aprender**, las flechas verdes muestran tu movimiento o el ejemplo propuesto y las violetas muestran el del rival. El rojo indica ataque y el azul muestra control, defensa o líneas que se abren. En la demostración, el naranja indica la jugada sugerida. Usá **Ver flechas** junto a un comentario para repasar la posición exacta. El botón **Flechas** guarda la visibilidad de las explicaciones automáticas. Al activar **Escuchar** se resalta la jugada que se está leyendo.
 
 El selector cambia el modo sin reiniciar la partida. Se recuerda la última elección en este navegador. En Aprender podés tocar una jugada del historial para releerla. Elegí **Volver a la partida** para continuar. La barra de evaluación usa el punto de vista de las blancas.
 
@@ -42,7 +42,7 @@ Para probar con un Chromium ya instalado en Linux, después de compilar ejecutá
 - `src/main.tsx` organiza la navegación, preferencias y partidas archivadas. `src/storage.ts` guarda en localStorage bajo el prefijo `mentor:1:`. Borrar los datos del sitio elimina el progreso. No hay sincronización entre dispositivos.
 - `src/Board.tsx` maneja puntero, teclado, promoción, indicaciones y orientación. `src/chess.ts` reconstruye la partida con chess.js para conservar la repetición, valida movimientos y calcula cobertura y ataques.
 - `src/Play.tsx` coordina la partida y descarta respuestas obsoletas. `src/engine.ts` serializa consultas UCI a Stockfish en un Web Worker. Usa profundidad 10 para el tutor y 3, 6 o 10 para el rival, con diferentes niveles de habilidad. Son ajustes de práctica sin equivalencia de ELO.
-- Las pistas usan una jugada del motor y propiedades verificables del tablero. Antes de confirmar una jugada se comparan las evaluaciones desde el lado del jugador. El umbral del aviso es un punto en Aprender y dos en Practicar. Se excluyen la jugada preferida del motor y las posiciones terminales. `src/mentor.ts` compara las posiciones anterior y posterior para explicar los efectos de cada movimiento. `src/Commentary.tsx` muestra los comentarios y gestiona su lectura opcional. Las evaluaciones son aproximaciones y una pieza atacada puede ser parte de un sacrificio. El motor recibe la posición FEN, mientras que chess.js conserva el historial completo para resolver tablas.
+- Las demostraciones usan una jugada del motor y propiedades verificables del tablero. Antes de confirmar una jugada se comparan las evaluaciones desde el lado del jugador. El umbral del aviso es un punto en Aprender y dos en Practicar. Se excluyen la jugada preferida del motor y las posiciones terminales. `src/mentor.ts` compara las posiciones anterior y posterior para explicar los efectos de cada movimiento. `src/Commentary.tsx` muestra los comentarios y gestiona su lectura opcional. Las evaluaciones son aproximaciones y una pieza atacada puede ser parte de un sacrificio. El motor recibe la posición FEN, mientras que chess.js conserva el historial completo para resolver tablas.
 - `src/Academy.tsx` usa ejercicios definidos en `src/chess.ts` con posición FEN, consigna, jugada y explicación.
 
 ## GitHub Pages y PWA

@@ -16,22 +16,22 @@ async function start(page: Page, moves: string[] = []) {
   }, moves);
   await page.goto("./");
 }
-test("flechas de selección, pistas, vista girada y modos sin ayuda", async ({
+test("flechas de selección, demostración, vista girada y modos sin ayuda", async ({
   page,
 }) => {
   await start(page);
+  await expect(page.locator(".arrow")).toHaveCount(0);
+  await page.locator("[data-square=e2]").click();
   const pawn = page.locator("[data-from=e2][data-to=e4]");
   await expect(pawn).toHaveAttribute("transform", /translate\(4.5 6.5\)/);
   await page.getByText("Girar tablero").click();
-  await expect(pawn).toHaveAttribute("transform", /translate\(3.5 1.5\)/);
   await page.locator("[data-square=e2]").click();
+  await expect(pawn).toHaveAttribute("transform", /translate\(3.5 1.5\)/);
   await expect(page.locator("[data-from=e4][data-to=d5]")).toHaveAttribute(
     "data-kind",
     "cover",
   );
-  await page.getByText("Dame una pista").click();
-  await expect(page.locator(".arrow")).toHaveCount(0);
-  await page.getByLabel("Mostrar mejor jugada").click();
+  await page.getByText("¿Qué harías vos?").click();
   await expect(page.locator(".arrow .guide-solution")).toBeVisible({
     timeout: 15000,
   });

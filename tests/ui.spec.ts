@@ -2,17 +2,15 @@ import { test, expect } from "@playwright/test";
 test.beforeEach(async ({ page }) => {
   await page.goto("./");
 });
-test("motor, pistas, revisión y deshacer", async ({ page }) => {
+test("motor, ayuda, revisión y deshacer", async ({ page }) => {
   const square = (s: string) => page.locator("[data-square=" + s + "]");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBeTruthy();
-  for (let i = 1; i <= 3; i++)
-    await page.locator(".help button").first().click();
-  await page.getByText("Ver solución").click();
-  await expect(page.locator(".arrow")).toBeVisible({ timeout: 15000 });
+  await page.getByText("¿Qué harías vos?").click();
+  await page.getByText("Volver a la partida").click();
   await square("e2").click();
   await square("e4").click();
   await page.getByRole("button", { name: "Continuar", exact: true }).click();
@@ -77,7 +75,7 @@ test("deshacer antes de la respuesta cancela la búsqueda", async ({ page }) => 
   await page.locator("[data-square=e2]").click();
   await page.locator("[data-square=e4]").click();
   await page.getByText("Deshacer").click();
-  await page.getByLabel("Mostrar mejor jugada").click();
+  await page.getByText("¿Qué harías vos?").click();
   await expect(page.locator(".arrow")).toBeVisible({ timeout: 15000 });
   await expect(page.locator(".row")).toHaveCount(0);
 });

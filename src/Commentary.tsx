@@ -101,6 +101,8 @@ export function Commentary({
 
 export type Spoken = { phrase: number; index?: number; arrow?: Arrow };
 export function Narrator({
+  enabled,
+  set,
   moves,
   color,
   intro,
@@ -112,12 +114,13 @@ export function Narrator({
   moves: Move[];
   color: Color;
   intro: Phrase[];
+  enabled: boolean;
+  set: (value: boolean) => void;
   active: boolean;
   onSpeak: (step?: Spoken) => void;
   startAtReply: boolean;
   repeat?: number;
 }) {
-  const [enabled, set] = useState(false);
   const handled = useRef<number | undefined>(undefined);
   const [failed, setFailed] = useState<number>();
   const supported =

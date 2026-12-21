@@ -52,12 +52,16 @@ for (const mode of ["Aprender", "Practicar"]) {
     async ({ page }) => {
       await position(page, mode, ["f2f3", "e7e5"]);
       await move(page, "g2", "g4");
-      await expect(page.getByRole("dialog")).toContainText("mate", {
+      await expect(
+        mode === "Aprender"
+          ? page.locator(".inline-warning")
+          : page.getByRole("dialog"),
+      ).toContainText("mate", {
         timeout: 15000,
       });
-      await expect(
-        page.locator(".warning-board .arrow .guide-attack"),
-      ).toHaveCount(mode === "Aprender" ? 1 : 0);
+      await expect(page.locator(".frame .arrow .guide-attack")).toHaveCount(
+        mode === "Aprender" ? 1 : 0,
+      );
       await page.getByText("Pensarlo de nuevo").click();
       await expect(page.locator(".row button")).toHaveCount(2);
       await move(page, "g2", "g4");
