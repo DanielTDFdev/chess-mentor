@@ -29,10 +29,20 @@ jobs:
               await p.locator('.cell').first().waitFor()
               assert.equal(await p.locator('.cell').count(),64)
               assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+              await p.evaluate(()=>document.fonts.ready)
+              const grid=()=>p.locator('.cell').evaluateAll(cells=>cells.map(cell=>{
+                const {x,y,width,height}=cell.getBoundingClientRect()
+                return [x,y,width,height]
+              }))
+              const before=await grid()
               for(const s of ['e2','e4']){
                 const square=p.locator('[data-square='+s+']')
                 if(device==='Pixel 5')await square.tap()
                 else await square.click()
+                if(s==='e2'){
+                  await p.locator('.cell i').first().waitFor()
+                  assert.deepEqual(await grid(),before)
+                }
               }
               await p.locator('.row button').nth(1).waitFor()
               await p.getByLabel('Mostrar mejor jugada').click()
