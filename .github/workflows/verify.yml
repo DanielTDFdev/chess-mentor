@@ -71,9 +71,11 @@ jobs:
                 await p.locator('[data-from='+from+'][data-to='+to+']').waitFor()
                 assert.equal(await p.locator('.arrow .guide').count(),1)
                 assert.ok((await p.evaluate(()=>window.phrase.text)).includes(words))
+                assert.equal(await p.locator(".reading-now").innerText(),await p.evaluate(()=>window.phrase.text))
                 await p.evaluate(()=>window.phrase.onend())
               }
               await p.locator('.arrow .guide').nth(3).waitFor()
+              assert.equal(await p.locator(".reading-now").count(),0)
               assert.equal(await arrow.evaluate(el=>el.isConnected),false)
               assert.equal(await p.locator(".row button").count(),1)
               await next.waitFor()
