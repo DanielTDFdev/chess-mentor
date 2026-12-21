@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## 0.3.0
+
+- En Aprender, podés ensayar dos movimientos desde la misma posición y ver cómo podría responder el rival sin tocar el historial.
+- Las pistas y la voz señalan las piezas sin leer coordenadas. Se conserva la notación en el historial.
+- Un toque sin arrastre ya no mueve una pieza si cambia el alto del texto.
+
 ## 0.2.5
 
 - En Aprender, el texto usa las mismas frases que la voz. La frase que escuchás se resalta junto con su flecha, también al repetir una explicación. El resaltado desaparece cuando se detiene la lectura.

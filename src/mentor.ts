@@ -21,10 +21,6 @@ const center: Square[] = ["d4", "e4", "d5", "e5"];
 const worth = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 const piece = (t: PieceSymbol) =>
   (t === "q" || t === "r" ? "la " : "el ") + names[t];
-const list = (items: string[]) =>
-  items.length > 1
-    ? items.slice(0, -1).join(", ") + " y " + items.at(-1)
-    : items[0];
 const controls = (g: Chess, from: Square, c: Color) =>
   SQUARES.filter((s) => g.attackers(s, c).includes(from));
 
@@ -40,140 +36,130 @@ export type Phrase = { text: string; arrow?: Arrow };
 export function annotate(m: Move, color: Color) {
   const before = new Chess(m.before),
     after = new Chess(m.after);
-  const kind = m.color === color ? "own" : "rival";
-  const movement = [route(m.from, m.to, kind)];
-  const effects: { text: string; arrows: Arrow[]; phrases: Phrase[] }[] = [];
-  function add(
-    text: string,
-    arrows: Arrow[] = [],
-    say?: (a: Arrow, i: number) => string,
-  ) {
-    const phrases =
-      arrows.length < 2
-        ? [{ text, arrow: arrows[0] ?? movement[0] }]
-        : arrows.map((arrow, i) => ({
-            arrow,
-            text: say
-              ? say(arrow, i)
-              : (i === 0 ? text + " Desde " : "También desde ") +
-                arrow.from +
-                " se ataca " +
-                arrow.to +
-                ".",
-          }));
-    effects.push({ text, arrows, phrases });
-  }
-  const coverage = (targets: Square[]) =>
-    targets.map((to) => route(m.to, to, "cover"));
-  function finish(limit = effects.length) {
-    const included = effects.slice(0, limit);
+  const own = m.color === color,
+    kind = own ? "own" : "rival";
+  const movement = route(m.from, m.to, kind);
+  const castle = m.isKingsideCastle() || m.isQueensideCastle();
+  const phrases: Phrase[] = [
+    {
+      text: castle
+        ? own
+          ? "Enrocaste."
+          : "El rival enrocó."
+        : (own ? "Moviste " : "El rival movió ") + piece(m.piece) + ".",
+      arrow: movement,
+    },
+  ];
+  const add = (text: string, arrow = movement) => phrases.push({ text, arrow });
+  function finish() {
     return {
-      phrases: [
-        {
-          text:
-            (m.color === color ? "Moviste" : "El rival movió") +
-            " de " +
-            m.from +
-            " a " +
-            m.to +
-            ".",
-          arrow: movement[0],
-        },
-        ...included.flatMap((e) => e.phrases),
-      ],
-      text: included.map((e) => e.text).join(" "),
-      arrows: [...movement, ...included.flatMap((e) => e.arrows)],
+      phrases,
+      text: phrases
+        .slice(1)
+        .map((p) => p.text)
+        .join(" "),
+      arrows: [...new Set(phrases.map((p) => p.arrow!))],
     };
   }
-  const king = after
-    .board()
-    .flat()
-    .find((p) => p?.type === "k" && p.color === after.turn())!;
-  const check = after.inCheck()
-    ? after
-        .attackers(king.square, m.color)
-        .map((from) => route(from, king.square, "attack"))
-    : [];
+  const enemy = after.turn();
 
-  if (m.isKingsideCastle() || m.isQueensideCastle())
+  const cover = (to: Square) => route(m.to, to, "cover");
+  const attack = (to: Square) => route(m.to, to, "attack");
+  if (castle) {
+    const file = m.isKingsideCastle();
     add(
-      "El enroque aleja al rey del centro y lleva la torre a " +
-        (m.isKingsideCastle() ? "f" : "d") +
-        m.to[1] +
-        ".",
-      [
-        route(
-          ((m.isKingsideCastle() ? "h" : "a") + m.to[1]) as Square,
-          ((m.isKingsideCastle() ? "f" : "d") + m.to[1]) as Square,
-          kind,
-        ),
-      ],
-    );
-  if (m.captured) {
-    const at = m.isEnPassant() ? m.to[0] + m.from[1] : m.to;
-    add(
-      "La captura" +
-        (m.isEnPassant() ? " al paso" : "") +
-        " elimina " +
-        piece(m.captured).replace(/^el /, "al ") +
-        " de " +
-        at +
-        ".",
+      "El rey se aleja del centro y la torre queda más cerca del medio.",
+      route(
+        ((file ? "h" : "a") + m.to[1]) as Square,
+        ((file ? "f" : "d") + m.to[1]) as Square,
+        kind,
+      ),
     );
   }
-  if (m.promotion)
+  if (m.captured) {
+    const canTake = after
+      .moves({ verbose: true })
+      .some((r) => r.captured && r.to === m.to);
     add(
-      "El peón se convierte en " +
-        names[m.promotion] +
-        " y cambia las casillas que puede controlar.",
+      (own ? "Capturaste " : "El rival capturó ") +
+        (m.isEnPassant() ? "al paso " : "") +
+        (own
+          ? piece(m.captured).replace(/^el /, "al ") + " del rival"
+          : "tu " + names[m.captured]) +
+        "." +
+        (canTake && !after.inCheck()
+          ? own
+            ? " Ojo, también te pueden comer la pieza que acabás de mover."
+            : " Podés capturar la pieza que acaba de mover."
+          : ""),
     );
-  if (after.isCheckmate()) {
-    add(
-      "Es mate. El rey está en jaque y ninguna jugada legal puede salvarlo.",
-      check,
-    );
+  }
+  if (m.promotion) add("El peón se convirtió en " + names[m.promotion] + ".");
+  if (after.inCheck()) {
+    const king = after
+      .board()
+      .flat()
+      .find((p) => p?.type === "k" && p.color === enemy)!;
+    for (const [i, from] of after.attackers(king.square, m.color).entries()) {
+      add(
+        i
+          ? "Esta otra pieza también ataca al rey."
+          : after.isCheckmate()
+            ? "Es jaque mate. Ya no hay forma de salvar al rey."
+            : own
+              ? "Dejaste al rey rival en jaque. Ahora tiene que defenderse."
+              : "Tu rey está en jaque. Tenés que protegerlo antes de hacer otra cosa.",
+        route(from, king.square, "attack"),
+      );
+    }
     return finish();
   }
   if (after.isStalemate()) {
     add(
-      "Es ahogado. El rival no está en jaque y no tiene jugadas legales, así que son tablas.",
+      "La partida termina en empate. El rey no está en jaque, pero no queda ninguna jugada posible.",
     );
     return finish();
   }
   if (before.inCheck())
-    add(
-      m.piece === "k"
-        ? "El rey sale del jaque."
-        : m.captured
-          ? "Así se resuelve el jaque."
-          : "La pieza se interpone y corta el jaque.",
-    );
-  if (after.inCheck())
-    add("Es jaque. La próxima jugada tiene que proteger al rey.", check);
-  if (effects.length >= 2 || m.isKingsideCastle() || m.isQueensideCastle())
-    return finish();
+    add(own ? "Así tu rey sale del jaque." : "Así el rival sale del jaque.");
+  if (castle || phrases.length > 2) return finish();
   const seen = controls(after, m.to, m.color);
-  const enemy = after.turn();
-  const attacked = seen
-    .filter((s) => after.get(s)?.color === enemy && after.get(s)?.type !== "k")
+  const targets = seen
+    .filter((s) => after.get(s)?.color === enemy)
     .sort((a, b) => worth[after.get(b)!.type] - worth[after.get(a)!.type]);
-  const central = seen.filter((s) => center.includes(s));
-  const defenses = seen.filter(
-    (s) => after.get(s)?.color === m.color && after.get(s)?.type !== "k",
+  const friend = seen.find(
+    (s) =>
+      after.get(s)?.color === m.color &&
+      after.get(s)?.type !== "k" &&
+      after.isAttacked(s, enemy),
   );
-  const defended = defenses.find((s) => after.isAttacked(s, enemy));
-  if (defended)
+  if (friend)
     add(
-      "Refuerza la defensa de " + defended + ", que está bajo ataque.",
-      coverage([defended]),
+      "Así le da una mano a " +
+        piece(after.get(friend)!.type)
+          .replace(/^el /, "este ")
+          .replace(/^la /, "esta ") +
+        ", que está bajo ataque.",
+      cover(friend),
     );
-  const uncovered = after
+  for (const [i, to] of targets.slice(0, 2).entries()) {
+    const target = after.get(to)!.type;
+    add(
+      (i ? "También ataca " : "Desde acá ataca ") +
+        (own
+          ? piece(target).replace(/^el /, "al ") + " del rival"
+          : "tu " + names[target]) +
+        ".",
+      attack(to),
+    );
+  }
+  if (phrases.length > 1) return finish();
+  const discovered = after
     .board()
     .flat()
     .find(
       (p) =>
-        p &&
-        p.color === enemy &&
+        p?.color === enemy &&
         after
           .attackers(p.square, m.color)
           .some(
@@ -181,176 +167,100 @@ export function annotate(m: Move, color: Color) {
               s !== m.to && !before.attackers(p.square, m.color).includes(s),
           ),
     );
-  if (uncovered)
+  if (discovered) {
+    const from = after
+      .attackers(discovered.square, m.color)
+      .find(
+        (s) =>
+          s !== m.to &&
+          !before.attackers(discovered.square, m.color).includes(s),
+      )!;
     add(
-      "Al liberar " +
-        m.from +
-        ", otra pieza también puede atacar " +
-        uncovered.square +
+      "Al dejar libre el camino, " +
+        piece(after.get(from)!.type) +
+        " ahora ataca " +
+        piece(discovered.type).replace(/^el /, "al ") +
         ".",
-      after
-        .attackers(uncovered.square, m.color)
-        .filter(
-          (s) =>
-            s !== m.to &&
-            !before.attackers(uncovered.square, m.color).includes(s),
-        )
-        .map((s) => route(s, uncovered.square, "attack")),
+      route(from, discovered.square, "attack"),
     );
-  const opens = before
-    .attackers(m.from, m.color)
-    .filter(
-      (s) =>
-        ["b", "q", "r"].includes(before.get(s)!.type) &&
-        after.attackers(m.from, m.color).includes(s),
-    );
-  const escape =
-    before.isAttacked(m.from, enemy) && !after.isAttacked(m.to, enemy);
-  if (attacked.length)
+    return finish();
+  }
+  if (before.isAttacked(m.from, enemy) && !after.isAttacked(m.to, enemy))
+    add("La pieza estaba bajo ataque. Acá ya no la atacan.");
+  const central = seen.filter((s) => center.includes(s));
+  if (center.includes(m.to) && !central.length)
+    add("La pieza ocupa el centro y le deja menos espacio al otro lado.");
+  for (const [i, to] of central.slice(0, 2).entries()) {
     add(
-      (attacked.length > 1 ? "Ataque doble. Desde " : "Desde ") +
-        m.to +
-        " ataca " +
-        list(
-          attacked
-            .slice(0, 2)
-            .map(
-              (s) =>
-                piece(after.get(s)!.type).replace(/^el /, "al ") + " de " + s,
-            ),
-        ) +
-        ".",
-      attacked.slice(0, 2).map((s) => route(m.to, s, "attack")),
-      ({ to }, i) =>
-        (i ? "También ataca " : "Ataque doble. Desde " + m.to + " ataca ") +
-        piece(after.get(to)!.type).replace(/^el /, "al ") +
-        " de " +
-        to +
-        ".",
+      i
+        ? "También cubre esta otra casilla del medio."
+        : center.includes(m.to)
+          ? "Ocupa el centro y cubre esta casilla."
+          : own
+            ? "Desde acá cubre una casilla del centro. Si el rival entra ahí, queda bajo ataque."
+            : "Ahora cubre esta parte del centro. Ojo si llevás una pieza ahí.",
+      cover(to),
     );
-  if (escape && !before.inCheck())
-    add(
-      "Sale del ataque en " +
-        m.from +
-        " y llega a una casilla sin ataques rivales.",
+  }
+  if (m.piece === "p") {
+    const opens = before
+      .attackers(m.from, m.color)
+      .filter(
+        (s) =>
+          ["b", "q", "r"].includes(before.get(s)!.type) &&
+          after.attackers(m.from, m.color).includes(s),
+      );
+    for (const [i, from] of opens.slice(0, 2).entries())
+      add(
+        (i ? "También le abre paso " : "Le abre paso ") +
+          ("a " + piece(before.get(from)!.type)).replace(/^a el /, "al ") +
+          ".",
+        route(from, m.from, "cover"),
+      );
+  }
+  if (phrases.length === 1) {
+    const defended = seen.find(
+      (s) => after.get(s)?.color === m.color && after.get(s)?.type !== "k",
     );
-  if (center.includes(m.to))
-    add(
-      "Ocupa el centro" +
-        (central.length ? " y controla " + list(central) : "") +
-        ".",
-      coverage(central),
-      ({ to }, i) =>
-        (i ? "También controla " : "Ocupa el centro y controla ") + to + ".",
-    );
-  if (opens.length && m.piece === "p")
-    add(
-      "Al liberar " +
-        m.from +
-        ", abre paso para " +
-        list(opens.map((s) => piece(before.get(s)!.type) + " de " + s)) +
-        ".",
-      opens.map((s) => route(s, m.from, "cover")),
-      ({ from }, i) =>
-        (i
-          ? "También abre paso para "
-          : "Al liberar " + m.from + ", abre paso para ") +
-        piece(before.get(from)!.type) +
-        " de " +
-        from +
-        ".",
-    );
-  if (
-    ["b", "n"].includes(m.piece) &&
-    m.from[1] !== m.to[1] &&
-    m.from[1] === (m.color === "w" ? "1" : "8")
-  ) {
-    add(
-      "Sale de la primera línea" +
-        (central.length
-          ? " para disputar el centro desde " + m.to
-          : " y deja libre " + m.from) +
-        ".",
-      coverage(central),
-      ({ to }, i) =>
-        (i
-          ? "También controla "
-          : "Sale de la primera línea y disputa el centro. Controla ") +
-        to +
-        ".",
-    );
-  } else if (!center.includes(m.to) && central.length)
-    add(
-      "Desde ahí controla " + list(central) + " y disputa el centro.",
-      coverage(central),
-      ({ to }, i) =>
-        (i ? "También controla " : "Desde ahí disputa el centro. Controla ") +
-        to +
-        ".",
-    );
-  if (!defended && defenses.length)
-    add(
-      "Ahora defiende " + list(defenses.slice(0, 2)) + ".",
-      coverage(defenses.slice(0, 2)),
-      ({ to }, i) => (i ? "También defiende " : "Ahora defiende ") + to + ".",
-    );
-  if (!effects.length) {
-    const gained = seen.filter(
+    const gained = seen.find(
       (s) => !before.attackers(s, m.color).includes(m.from),
     );
-    if (gained.length)
+    if (defended)
       add(
-        "Ahora controla " +
-          list(gained.slice(0, 3)) +
-          ". Conviene mirar qué piezas podrían entrar ahí.",
-        coverage(gained.slice(0, 3)),
-        ({ to }, i) =>
-          (i ? "También controla " : "Ahora controla ") +
-          to +
-          "." +
-          (i === Math.min(gained.length, 3) - 1
-            ? " Conviene mirar qué piezas podrían entrar ahí."
-            : ""),
-      );
-    else if (seen.length)
-      add(
-        "Desde " + m.to + " sigue cubriendo " + list(seen.slice(0, 3)) + ".",
-        coverage(seen.slice(0, 3)),
-        ({ to }, i) =>
-          (i ? "También cubre " : "Desde " + m.to + " sigue cubriendo ") +
-          to +
+        "Desde acá protege " +
+          piece(after.get(defended)!.type).replace(/^el /, "al ") +
           ".",
+        cover(defended),
       );
-    else add("Deja libre " + m.from + " para que otra pieza pueda usarla.");
+    else if (gained)
+      add(
+        "Ahora cubre esta casilla. Antes no llegaba hasta ahí.",
+        cover(gained),
+      );
+    else
+      add(
+        "Deja libre el lugar que ocupaba. Fijate si otra pieza puede aprovecharlo.",
+      );
   }
-  return finish(2);
+  return finish();
 }
-
 export function explain(m: Move) {
   return annotate(m, m.color).text;
 }
 export function selection(g: Chess, from: Square) {
   const moves = g.moves({ square: from, verbose: true });
-  const label = names[g.get(from)!.type] + " de " + from;
+  const label = names[g.get(from)!.type];
   if (!moves.length)
     return {
-      text: "Tu " + label + " no tiene movimientos legales. Tocá otra pieza.",
+      text: "Por ahora no podés mover tu " + label + ". Probá con otra pieza.",
       arrows: [] as Arrow[],
     };
-  const captures = moves.filter((m) => m.captured);
   const preferred =
-    captures[0] ?? moves.find((m) => center.includes(m.to)) ?? moves[0];
-  const n = new Set(moves.map((m) => m.to)).size;
+    moves.find((m) => m.captured) ??
+    moves.find((m) => center.includes(m.to)) ??
+    moves[0];
   const info = annotate(preferred, g.turn());
-  const intro =
-    "Tu " +
-    label +
-    " tiene " +
-    n +
-    (n === 1 ? " destino legal." : " destinos legales.") +
-    " Si vas a " +
-    preferred.to +
-    ", fijate qué cambia.";
+  const intro = "Una opción es mover tu " + label + " acá.";
   return {
     arrows: info.arrows,
     text: intro + " " + info.text,
@@ -359,14 +269,7 @@ export function selection(g: Chess, from: Square) {
 }
 export function describe(m: Move, color: Color) {
   return {
-    label:
-      (m.color === color ? "Vos" : "Rival") +
-      " · " +
-      names[m.piece] +
-      " " +
-      m.from +
-      " → " +
-      m.to,
+    label: (m.color === color ? "Vos" : "Rival") + " · " + names[m.piece],
     ...annotate(m, color),
   };
 }
@@ -384,7 +287,23 @@ export function caution(m: Move, base: Analysis, next: Analysis, mode: Mode) {
   const reply = g.moves({ verbose: true }).find((r) => r.lan === next.best);
   if (!reply) return "";
   if (reply.san.includes("#"))
-    return "El rival podría dar mate en una jugada. ¿Qué casilla de tu rey queda sin cubrir?";
+    return "El rival podría darte jaque mate en la próxima jugada. ¿Cómo podrías proteger a tu rey?";
+  if (mode === "Aprender") {
+    if (reply.captured)
+      return (
+        "Ojo, el rival podría capturar tu " +
+        names[reply.captured] +
+        " con su " +
+        names[reply.piece] +
+        ". ¿Hay otra forma de jugar?"
+      );
+    return (
+      "El rival podría mover su " +
+      names[reply.piece] +
+      ". " +
+      annotate(reply, m.color).text
+    );
+  }
   const risk = risks(g, m.color).find((p) => p.capture?.lan === reply.lan);
   if (risk)
     return (

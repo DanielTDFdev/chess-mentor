@@ -23,9 +23,9 @@ test("Aprender explica la selección, ambas jugadas y el historial", async ({
     "true",
   );
   await page.locator("[data-square=e2]").click();
-  await expect(page.locator(".intro")).toContainText("destinos legales");
+  await expect(page.locator(".intro")).toContainText("mover tu peón acá");
   await page.locator("[data-square=e4]").click();
-  await expect(page.locator(".own")).toContainText("controla d5", {
+  await expect(page.locator(".own")).toContainText("Ocupa el centro", {
     timeout: 15000,
   });
   await expect(page.locator(".arrow .guide-own")).toBeVisible();
@@ -34,7 +34,7 @@ test("Aprender explica la selección, ambas jugadas y el historial", async ({
     timeout: 15000,
   });
   await page.getByLabel("Anterior").click();
-  await expect(page.locator(".own")).toContainText("e2 → e4");
+  await expect(page.locator(".own")).toContainText("Moviste el peón");
   await expect(page.locator(".opponent")).toHaveCount(0);
   await page.getByText("Volver a la partida").click();
   await page.getByRole("button", { name: "Practicar" }).click();

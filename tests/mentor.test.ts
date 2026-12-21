@@ -7,20 +7,20 @@ const moves = (line: string[]) => replay(line).history({ verbose: true });
 test("Aprender es el modo inicial, incluso con datos anteriores", () => {
   assert.equal(modeOf({}), "Aprender");
   const [first, second] = moves(["e4", "e5"]);
-  assert.match(describe(first, "w").text, /d5.*dama.*alfil/);
+  assert.match(describe(first, "w").text, /centro.*dama.*alfil/);
   assert.match(describe(second, "w").label, /Rival/);
   assert.match(describe(second, "b").label, /Vos/);
-  assert.match(describe(second, "b").text, /d4/);
+  assert.match(describe(second, "b").text, /centro/);
 });
 test("la explicación distingue enroque, jaque mate, promoción y captura al paso", () => {
   assert.match(
     explain(moves(["e4", "e5", "Nf3", "Nc6", "Bc4", "Nf6", "O-O"]).at(-1)!),
-    /torre a f1/,
+    /torre queda/,
   );
   assert.match(explain(moves(["f3", "e5", "g4", "Qh4#"]).at(-1)!), /mate/);
   assert.match(
     explain(moves(["e4", "a6", "e5", "d5", "exd6"]).at(-1)!),
-    /al paso.*d5/,
+    /al paso/,
   );
   assert.match(
     explain(
@@ -41,4 +41,22 @@ test("umbrales de aviso y perspectiva de negras", () => {
   assert.ok(caution(m, a, b, "Practicar"));
   assert.equal(caution(m, a, b, "Jugar"), "");
   assert.equal(caution(m, a, { ...b, score: -3 }, "Aprender"), "");
+});
+test("Aprender explica ambos lados sin códigos de casillas ni notación", () => {
+  for (const line of [
+    ["e4", "d5", "exd5", "Qxd5", "Nc3"],
+    ["e4", "e5", "Nf3", "Nc6", "Bc4", "Nf6", "O-O"],
+    ["f3", "e5", "g4", "Qh4#"],
+  ]) {
+    for (const m of moves(line)) {
+      for (const c of ["w", "b"] as const) {
+        const info = describe(m, c);
+        assert.doesNotMatch(
+          [info.label, info.text, ...info.phrases.map((p) => p.text)].join(" "),
+          /[a-h][1-8]|[+#]/,
+        );
+        assert.ok(info.phrases.every((p) => p.arrow));
+      }
+    }
+  }
 });

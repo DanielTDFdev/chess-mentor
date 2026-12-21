@@ -70,7 +70,9 @@ export function Board({
     const dest = document
       .elementFromPoint(e.clientX, e.clientY)
       ?.closest("button")?.dataset.square as Square | undefined;
-    if (dest && dest !== a.from) move(dest);
+    // A shorter explanation can shift the board under a stationary pointer.
+    const moved = Math.hypot(e.clientX - a.x, e.clientY - a.y) > 5;
+    if (moved && dest && dest !== a.from) move(dest);
     else if (a.old === a.from && !drag) select(undefined);
     start.current = null;
     setDrag(undefined);

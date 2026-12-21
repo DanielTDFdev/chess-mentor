@@ -1,6 +1,6 @@
 # Chaskiboom Chess Tutor
 
-Tutor de ajedrez en castellano argentino. La v0.2.5 permite practicar contra Stockfish, pedir pistas y resolver cuatro lecciones. Funciona en el navegador sin cuentas, claves ni servidor de aplicación.
+Tutor de ajedrez en castellano argentino. La v0.3.0 permite practicar contra Stockfish, pedir pistas y resolver cuatro lecciones. Funciona en el navegador sin cuentas, claves ni servidor de aplicación.
 
 ## Ejecución
 
@@ -18,6 +18,8 @@ Abrí la dirección que imprime Vite o entrá a [Chaskiboom Chess Tutor](https:/
 - **Aprender** se activa al empezar por primera vez y al recuperar partidas de la versión anterior. Tocá una pieza para explorar un destino legal. Después de cada jugada tuya, el rival espera. Mirá las flechas, leé la explicación y tocá **Continuar** para que responda. La pausa se conserva al recargar. Si jugás con negras, las blancas abren automáticamente. Con **Volver a escuchar** podés repetir una explicación y ver las flechas en la posición de esa jugada, aunque el audio automático esté apagado. Podés activar **Escuchar** si el navegador ofrece síntesis de voz. Mientras habla el profesor, se resalta en amarillo la frase que escuchás y aparece una sola flecha por vez. Al terminar, se ven juntas para repasar. La voz disponible depende de tu equipo.
 - **Practicar** avisa antes de un posible error importante. Podés volver a pensar o confirmar la jugada.
 - **Jugar** oculta las sugerencias, los destinos legales y la evaluación. Cuando termine la partida, elegí **Revisar desde la primera jugada** y avanzá con las flechas del historial.
+
+En tu turno, tocá **Probar jugadas** y mové una pieza o elegí **Probar sugerencia**. Tocá **Ver respuesta del rival** para ver una continuación posible calculada por Stockfish. Con **Probar otra** volvés a la misma posición para ensayar una segunda idea. Alterná entre A y B. **Volver sin jugar** descarta los ensayos y **Jugar esta en la partida** envía solo tu jugada a la revisión habitual. Las explicaciones nombran las piezas y usan las flechas para señalar dónde mirar.
 
 En **Aprender**, las flechas verdes muestran tu movimiento o el ejemplo propuesto y las violetas muestran el del rival. El rojo indica ataque y el azul muestra control, defensa o líneas que se abren. Las pistas iniciales ocultan las flechas y la solución aparece en naranja al pedirla. Usá **Ver flechas** junto a un comentario para repasar la posición exacta. El botón **Flechas** guarda la visibilidad de las explicaciones automáticas. Al activar **Escuchar** se resalta la jugada que se está leyendo.
 

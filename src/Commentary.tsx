@@ -59,7 +59,7 @@ export function Commentary({
             className={m.color === color ? "own" : "opponent"}
           >
             <strong>
-              {label}
+              {learn ? label : label + " " + m.from + " → " + m.to}
               {onReview && (
                 <button
                   className="review-arrows"

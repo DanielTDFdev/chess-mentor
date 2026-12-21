@@ -1,3 +1,4 @@
+import { Trial } from "./Trial";
 import { distinct, moveGuides, opening, solution } from "./guides";
 import { annotate, route, type Arrow, type Phrase } from "./mentor";
 import { ArrowKey } from "./Arrows";
@@ -38,8 +39,8 @@ import type { Dispatch, SetStateAction } from "react";
 
 const questions = [
   "¿Qué debería estar pensando ahora?",
-  "¿Qué está intentando hacer mi rival?",
-  "¿Por qué esta jugada es mala?",
+  "¿Qué cambió con su jugada?",
+  "¿Qué logré con mi jugada?",
 ];
 export function Play({
   match,
@@ -71,6 +72,7 @@ export function Play({
     [cursor, seek] = useState<number>(),
     [analysis, report] = useState<Analysis>(),
     [error, fail] = useState(false);
+  const [trial, tryMoves] = useState(false);
   const [step, setStep] = useState(0),
     [question, ask] = useState(-1),
     [review, note] = useState("");
@@ -162,6 +164,14 @@ export function Play({
     if (board && board.getBoundingClientRect().top < 0)
       board.scrollIntoView({ block: "center" });
   }
+  function exitTrial() {
+    tryMoves(false);
+    requestAnimationFrame(() => {
+      const frame = boardFrame.current;
+      if (frame && frame.getBoundingClientRect().top < 0)
+        frame.scrollIntoView({ block: "center" });
+    });
+  }
   function undo() {
     release(undefined);
     const remove = mine ? 2 : 1;
@@ -183,7 +193,7 @@ export function Play({
     reset();
   }
   const preview =
-    learn && visible && warning && candidate && response
+    learn && warning && candidate && response
       ? replay([candidate], game.fen())
       : undefined;
   const counter = preview
@@ -198,17 +208,24 @@ export function Play({
   const dangers = learn ? risks(shown, color) : [],
     target = dangers.find((r) => r.attack);
   const threat = target
-    ? "Tu " +
+    ? "Ojo con tu " +
       names[target.type] +
-      " de " +
-      target.square +
-      " está sin defensa y bajo ataque desde " +
-      target.attack +
-      ". Revisá si podés moverlo o protegerlo."
+      ". " +
+      (target.attack
+        ? "El rival ataca esa pieza con su " +
+          names[shown.get(target.attack)!.type] +
+          ". "
+        : "") +
+      "Ninguna de tus otras piezas la protege."
     : "";
   const advice = step && ready ? hint(game, analyzed, step) : undefined;
   const selected =
-    chosen && learn && ready && shown.get(chosen)?.color === color
+    chosen &&
+    learn &&
+    ready &&
+    !step &&
+    question < 0 &&
+    shown.get(chosen)?.color === color
       ? selection(game, chosen)
       : undefined;
   const showGuides = visible || repeat !== undefined;
@@ -244,14 +261,13 @@ export function Play({
     }
   }
   let title = "Controlá el centro",
-    text =
-      "Probá e2 a e4 o d2 a d4. Tocá el peón y después su destino. Avanzar un peón central les abre camino a tus piezas.";
+    text = "Podés empezar con uno de los dos peones del medio.";
   let mark: Square | undefined;
   if (count) {
     title = "Tu próximo paso";
     text =
       count < 7
-        ? "Buscá un caballo o alfil que todavía esté en su casilla inicial. ¿Cómo podrías activarlo?"
+        ? "¿Hay algún caballo o alfil que todavía no salió? Fijate si puede ayudar en el centro."
         : "¿Qué cambió con la última jugada? Antes de mover, revisá los ataques y las defensas.";
     if (target) {
       title = "Pieza en peligro";
@@ -278,13 +294,14 @@ export function Play({
     title = "Antes de mover";
     text =
       threat ||
-      "¿Está seguro tu rey? Buscá jaques y capturas. " +
-        (dangers.length
-          ? "Sin defensa: " + dangers.map((p) => p.square).join(", ") + "."
-          : "Todas tus piezas, salvo el rey, tienen cobertura.");
+      (dangers.length
+        ? "Tu " +
+          names[dangers[0].type] +
+          " está sin defensa. Fijate si podría quedar bajo ataque."
+        : "Tus piezas se protegen entre sí. Fijate si podés atacar alguna del rival.");
   }
   if (question === 1) {
-    title = "Plan del rival";
+    title = "La jugada del rival";
     text = last
       ? explain(last) + " " + threat
       : "El rival todavía no movió. Observá cómo disputa el centro.";
@@ -295,7 +312,7 @@ export function Play({
     text = own ? explain(own) + " " + review : "Todavía no hiciste una jugada.";
   }
   if (advice) {
-    title = step === 4 ? "Mejor jugada" : "Pista " + step + " de 3";
+    title = step === 4 ? "Mi sugerencia" : "Pista " + step + " de 3";
     text = advice.text;
     mark = advice.mark;
   }
@@ -346,9 +363,12 @@ export function Play({
     else if (question < 0 && !count && !selected) {
       const [king, queen] = opening();
       intro = [
-        { text: "Probá e2 a e4.", arrow: king },
         {
-          text: "Otra opción es d2 a d4. Tocá el peón y después su destino. Avanzar un peón central les abre camino a tus piezas.",
+          text: "Probá avanzar dos pasos el peón que está delante de tu rey.",
+          arrow: king,
+        },
+        {
+          text: "También podés avanzar el de la dama. Así les abrís camino a tus piezas.",
           arrow: queen,
         },
       ];
@@ -396,6 +416,20 @@ export function Play({
   }
   return (
     <>
+      {trial && ready && learn && (
+        <Trial
+          moves={moves}
+          orientation={orientation}
+          best={analyzed?.best}
+          initial={step === 4 ? analyzed?.best : undefined}
+          close={exitTrial}
+          play={(s) => {
+            exitTrial();
+            resetSelection((n) => n + 1);
+            play(s);
+          }}
+        />
+      )}
       {warning && candidate && active && (
         <dialog
           className="warning"
@@ -407,7 +441,8 @@ export function Play({
         >
           <h2>Antes de mover</h2>
           <p>
-            Si movés de {candidate.slice(0, 2)} a {candidate.slice(2, 4)}…
+            Si movés tu {names[game.get(candidate.slice(0, 2) as Square)!.type]}
+            …
           </p>
           {preview && counter && (
             <div className="warning-board" inert>
@@ -554,6 +589,7 @@ export function Play({
                     active={
                       active &&
                       !error &&
+                      !trial &&
                       !warning &&
                       !candidate &&
                       (mine || paused || !live || !!end)
@@ -632,6 +668,17 @@ export function Play({
             )}
             {learn && live && !end && !paused && (
               <>
+                <button
+                  className="try-moves"
+                  disabled={!ready}
+                  onClick={() => {
+                    setRepeat(undefined);
+                    tryMoves(true);
+                  }}
+                >
+                  <ScanEye />
+                  Probar jugadas
+                </button>
                 <div className="help">
                   <button
                     disabled={!ready}

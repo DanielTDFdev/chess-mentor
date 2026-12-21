@@ -69,53 +69,68 @@ export function risks(g: Chess, color: Color) {
 export function reason(m: Move) {
   const after = new Chess(m.after);
   if (after.isCheckmate())
-    return "Das mate. El rey rival no tiene ninguna defensa legal.";
+    return "Así das mate. El rival no puede salvar a su rey.";
   if (m.isKingsideCastle() || m.isQueensideCastle())
-    return "Enrocás y activás la torre.";
-  if (m.promotion) return "Coronás el peón y sumás material.";
+    return "Así alejás al rey del centro y sacás la torre del rincón.";
+  if (m.promotion) return "Convertís tu peón en " + names[m.promotion] + ".";
   if (m.captured)
     return (
-      "Capturás " +
+      "Te llevás su " +
       names[m.captured] +
-      " en " +
-      (m.isEnPassant() ? m.to[0] + m.from[1] : m.to) +
-      ". Revisá si el rival puede recapturar."
+      "." +
+      (after.moves({ verbose: true }).some((r) => r.captured && r.to === m.to)
+        ? " El rival también podría capturar la pieza que movés."
+        : "")
     );
-  if (after.inCheck()) return "Das jaque y obligás al rival a responder.";
+  if (after.inCheck())
+    return "Así ponés en jaque al rey rival y lo obligás a defenderse.";
   const before = new Chess(m.before);
-  if (before.inCheck()) return "Salís del jaque.";
-  const center = (["d4", "d5", "e4", "e5"] as Square[]).filter((s) =>
-    after.attackers(s, m.color).includes(m.to),
-  );
-  if (center.length)
-    return "Desde " + m.to + " controlás " + center.join(" y ") + ".";
-  if (["d4", "e4", "d5", "e5"].includes(m.to))
-    return "Ocupás una casilla central.";
+  if (before.inCheck()) return "Así salís del jaque.";
   if (
     before.isAttacked(m.from, after.turn()) &&
     !after.isAttacked(m.to, after.turn())
   )
-    return "Apartás la pieza de un ataque.";
-  const targets = after
+    return "Sacás la pieza del peligro.";
+  const seen = after
     .board()
     .flat()
     .filter((p) => p && after.attackers(p.square, m.color).includes(m.to));
-  if (targets.length)
+  const enemy = seen.find((p) => p?.color === after.turn());
+  if (enemy) return "Desde ahí atacás su " + names[enemy.type] + ".";
+  const friend = seen.find(
+    (p) => p && p.type !== "k" && after.isAttacked(p.square, after.turn()),
+  );
+  if (friend)
+    return "Así protegés tu " + names[friend.type] + ", que está bajo ataque.";
+  if (["d4", "e4", "d5", "e5"].includes(m.to))
     return (
-      "Desde " +
-      m.to +
-      " " +
-      (targets[0]!.color === m.color ? "defendés" : "atacás") +
-      " la pieza de " +
-      targets[0]!.square +
-      "."
+      "Ganás espacio en el centro." +
+      (m.piece === "p" &&
+      before
+        .attackers(m.from, m.color)
+        .some(
+          (s) =>
+            before.get(s)?.type === "b" &&
+            after.attackers(m.from, m.color).includes(s),
+        )
+        ? " Además, le abrís paso al alfil."
+        : "")
     );
-  return "El motor prefiere esta posición a la profundidad analizada. Compará la movilidad de la pieza antes y después.";
+  if (
+    (["d4", "d5", "e4", "e5"] as Square[]).some((s) =>
+      after.attackers(s, m.color).includes(m.to),
+    )
+  )
+    return "Desde ahí ayudás a controlar el centro.";
+  const protectedPiece = seen.find((p) => p?.type !== "k");
+  if (protectedPiece)
+    return "Así protegés tu " + names[protectedPiece.type] + ".";
+  return "Probá la jugada para ver cómo podría responder el rival.";
 }
 export function hint(g: Chess, a: Analysis | undefined, n: number) {
   if (!a) return { text: "Estoy analizando la posición…" };
   const m = new Chess(g.fen()).move(a.best);
-  const piece = names[m.piece] + " de " + m.from;
+  const piece = names[m.piece];
   if (n === 1)
     return {
       text: g.inCheck()
@@ -124,11 +139,11 @@ export function hint(g: Chess, a: Analysis | undefined, n: number) {
           ? "¿Qué pieza rival podés capturar?"
           : m.san.includes("#")
             ? "¿Podés dar un jaque sin escapatoria?"
-            : "¿Qué pieza podría ocupar una casilla más activa? Revisá también los jaques y las capturas.",
+            : "¿Qué pieza podría ayudar más si la movieras? Mirá qué podrías atacar o proteger con ella.",
     };
   if (n === 2)
     return {
-      text: "Prestá atención a esta pieza: " + piece + ". ¿Qué opciones tiene?",
+      text: "Mirá tu " + piece + ". ¿Adónde podría ir?",
       mark: m.from,
     };
   if (n === 3)
@@ -136,16 +151,16 @@ export function hint(g: Chess, a: Analysis | undefined, n: number) {
       text: m.san.includes("#")
         ? "Buscá un jaque que cubra todas las salidas del rey."
         : m.captured
-          ? "Hay una captura de " +
+          ? "Podés capturar su " +
             names[m.captured] +
-            ". Antes de hacerla, calculá la recaptura."
+            ". ¿Podría el rival capturar tu pieza después?"
           : m.san.includes("+")
             ? "Hay una oportunidad de dar jaque. ¿Qué respuestas le quedarían al rival?"
             : reason(m),
       mark: m.from,
     };
   return {
-    text: san(m.san) + " · " + piece + " a " + m.to + ". " + reason(m),
+    text: "Yo movería tu " + piece + " acá. " + reason(m),
     mark: m.from,
     arrow: [m.from, m.to] as const,
   };

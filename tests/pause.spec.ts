@@ -16,7 +16,7 @@ test("Aprender espera con la explicación y las flechas aun al recargar", async 
   await openPawn(page);
   await expect(next(page)).toBeVisible({ timeout: 15000 });
   await page.reload();
-  await expect(page.locator(".own")).toContainText("controla d5");
+  await expect(page.locator(".own")).toContainText("Ocupa el centro");
   await expect(page.locator("[data-from=e2][data-to=e4]")).toBeVisible();
   await page.getByLabel("Anterior").click();
   await expect(next(page)).toHaveCount(0);

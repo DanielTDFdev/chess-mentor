@@ -79,13 +79,13 @@ test("repetir en pausa reinicia la voz y las flechas sin habilitar el audio auto
   const previous = await marker.elementHandle();
   await repeat.click();
   await expect.poll(() => words(page)).toHaveLength(2);
-  await checkPhrase(page, /Moviste de e2 a e4/, "e2", "e4");
+  await checkPhrase(page, /Moviste el peón/, "e2", "e4");
   await nextPhrase(page);
-  await checkPhrase(page, /controla d5/, "e4", "d5");
+  await checkPhrase(page, /Ocupa el centro/, "e4", "d5");
   await nextPhrase(page);
-  await checkPhrase(page, /dama de d1/, "d1", "e2");
+  await checkPhrase(page, /paso a la dama/, "d1", "e2");
   await nextPhrase(page);
-  await checkPhrase(page, /alfil de f1/, "f1", "e2");
+  await checkPhrase(page, /paso al alfil/, "f1", "e2");
   await nextPhrase(page);
   await expect(page.locator(".reading-now")).toHaveCount(0);
   await expect(page.locator(".arrow .guide")).toHaveCount(4);
@@ -105,13 +105,13 @@ test("cada comentario repite solo la explicación elegida con su posición", asy
 }) => {
   await loadGame(page, ["e2e4", "d7d5"]);
   await page.locator(".opponent .repeat-voice").click();
-  await checkPhrase(page, /El rival movió de d7 a d5/, "d7", "d5");
+  await checkPhrase(page, /El rival movió el peón/, "d7", "d5");
   await nextPhrase(page);
-  await checkPhrase(page, /ataca al peón de e4/, "d5", "e4");
+  await checkPhrase(page, /ataca tu peón/, "d5", "e4");
   await page.locator(".own .repeat-voice").click();
-  await checkPhrase(page, /Moviste de e2 a e4/, "e2", "e4");
+  await checkPhrase(page, /Moviste el peón/, "e2", "e4");
   await nextPhrase(page);
-  await checkPhrase(page, /controla d5/, "e4", "d5");
+  await checkPhrase(page, /Ocupa el centro/, "e4", "d5");
   await expect(page.locator("[data-square=d7] .piece")).toHaveCount(1);
   await page.getByText("Volver a la partida").click();
   await expect(page.locator(".reading-now")).toHaveCount(0);
@@ -125,7 +125,7 @@ test("sin voz disponible se conservan texto y flechas", async ({ page }) => {
   await page.locator(".repeat-voice").click();
   await expect(page.locator(".reading-now")).toHaveCount(0);
   await expect(page.getByText("Voz no disponible")).toBeVisible();
-  await expect(page.locator(".own")).toContainText("controla d5");
+  await expect(page.locator(".own")).toContainText("Ocupa el centro");
   await expect(page.locator(".arrow .guide-own")).toBeVisible();
 });
 test("la presentación y la pieza seleccionada se explican de a una flecha", async ({
@@ -134,11 +134,11 @@ test("la presentación y la pieza seleccionada se explican de a una flecha", asy
   await loadGame(page, []);
   await page.locator(".arrow-key button").click();
   await page.locator(".listen").click();
-  await checkPhrase(page, /e2 a e4/, "e2", "e4");
+  await checkPhrase(page, /delante de tu rey/, "e2", "e4");
   await nextPhrase(page);
-  await checkPhrase(page, /d2 a d4/, "d2", "d4");
+  await checkPhrase(page, /el de la dama/, "d2", "d4");
   await page.locator("[data-square=e2]").click();
-  await checkPhrase(page, /Si vas a e4/, "e2", "e4");
+  await checkPhrase(page, /mover tu peón acá/, "e2", "e4");
   await nextPhrase(page);
-  await checkPhrase(page, /controla d5/, "e4", "d5");
+  await checkPhrase(page, /Ocupa el centro/, "e4", "d5");
 });
