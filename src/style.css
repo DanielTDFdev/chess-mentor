@@ -207,7 +207,7 @@ h1 {
 .player:first-child {
   padding-bottom: 12px;
 }
-.player:last-child {
+.frame + .player {
   padding-top: 12px;
 }
 .avatar {
@@ -859,7 +859,7 @@ main > details {
 .comments + .help {
   margin-top: 6px;
 }
-.warning button,
+.warning > button,
 .replay {
   width: 100%;
   margin: 10px 0;
@@ -940,4 +940,89 @@ main > details {
   .heading {
     gap: 7px;
   }
+}
+.guide-own {
+  color: #02bf82;
+}
+.guide-rival {
+  color: #9956ed;
+}
+.guide-attack {
+  color: #fa394c;
+}
+.guide-cover {
+  color: #247cf1;
+}
+.guide-solution {
+  color: #ffa81a;
+}
+.arrow .guide {
+  filter: drop-shadow(0 0 0.012px #0a1526);
+}
+.arrow-key {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+  flex-wrap: wrap;
+  margin-top: 7px;
+}
+.arrow-key span,
+.arrow-key button,
+.comments .review-arrows {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+.arrow-key span svg {
+  stroke-width: 3.4;
+}
+.arrow-key button,
+.comments .review-arrows {
+  background: var(--soft);
+  padding: 6px 8px;
+  font-size: 12px;
+}
+.arrow-key button[aria-pressed="true"],
+.comments .review-arrows[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--tint);
+}
+.arrow-key button svg,
+.comments .review-arrows svg {
+  width: 15px;
+  height: 15px;
+}
+.comments strong {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+}
+@media (max-width: 600px) {
+  .arrow-key {
+    gap: 4px;
+    min-height: 28px;
+    font-size: 11px;
+  }
+  .arrow-key button,
+  .comments .review-arrows {
+    font-size: 11px;
+    padding: 5px;
+  }
+  .arrow-key span svg {
+    width: 14px;
+  }
+}
+.warning-board {
+  width: min(100%, 34dvh, 255px);
+  margin: auto;
+}
+.warning-board .board {
+  touch-action: auto;
 }

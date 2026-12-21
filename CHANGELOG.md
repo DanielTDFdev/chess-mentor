@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## 0.2.1
+
+- Flechas automáticas en Aprender para los ejemplos, movimientos propios y del rival, amenazas y casillas cubiertas.
+- Revisión desde el comentario, seguimiento de la narración y control de visibilidad guardado por navegador.
+
 ## 0.2.0
 
 - Aprender es el modo inicial. El tutor comenta ambos lados y permite volver a leer las jugadas, con voz opcional del navegador.

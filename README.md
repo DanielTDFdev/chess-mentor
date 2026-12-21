@@ -19,6 +19,8 @@ Abrí la dirección que imprime Vite o entrá a [Chess Mentor](https://danieltdf
 - **Practicar** avisa antes de un posible error importante. Podés volver a pensar o confirmar la jugada.
 - **Jugar** oculta las sugerencias, los destinos legales y la evaluación. Cuando termine la partida, elegí **Revisar desde la primera jugada** y avanzá con las flechas del historial.
 
+En **Aprender**, las flechas verdes muestran tu movimiento o el ejemplo propuesto y las violetas muestran el del rival. El rojo indica ataque y el azul muestra control, defensa o líneas que se abren. Las pistas iniciales ocultan las flechas y la solución aparece en naranja al pedirla. Usá **Ver flechas** junto a un comentario para repasar la posición exacta. El botón **Flechas** guarda la visibilidad de las explicaciones automáticas. Al activar **Escuchar** se resalta la jugada que se está leyendo.
+
 El selector cambia el modo sin reiniciar la partida. Se recuerda la última elección en este navegador. En Aprender podés tocar una jugada del historial para releerla. Elegí **Volver a la partida** para continuar. La barra de evaluación usa el punto de vista de las blancas.
 
 ## Verificación

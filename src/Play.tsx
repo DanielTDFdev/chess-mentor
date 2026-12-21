@@ -1,3 +1,7 @@
+import { distinct, moveGuides, opening, solution } from "./guides";
+import { route, type Arrow } from "./mentor";
+import { ArrowKey } from "./Arrows";
+import { useSaved } from "./storage";
 import { Commentary, Narrator } from "./Commentary";
 import {
   modeOf,
@@ -54,8 +58,12 @@ export function Play({
   const mode = modeOf(match),
     learn = mode === "Aprender",
     solo = mode === "Jugar";
+  const [visible, toggle] = useSaved("guides", true);
+  const [speaking, setSpeaking] = useState<number>();
+  const [boardReset, resetSelection] = useState(0);
   const [chosen, choose] = useState<Square>();
   const [candidate, propose] = useState("");
+  const [response, setResponse] = useState("");
   const [warning, warn] = useState("");
   const [flip, rotate] = useState(false),
     [cursor, seek] = useState<number>(),
@@ -78,6 +86,7 @@ export function Play({
   const audioRef = useRef(audio);
   audioRef.current = audio;
   const engine = useRef<Engine | null>(null);
+  const boardFrame = useRef<HTMLDivElement>(null);
   const scroll = useRef<HTMLDivElement>(null);
   useEffect(() => () => engine.current?.worker.terminate(), []);
   useEffect(() => {
@@ -101,8 +110,10 @@ export function Play({
           const next = await sf.search(m.after, signal);
           if (signal.aborted) return;
           const message = caution(m, a, next, mode);
-          if (message) warn(message);
-          else commit(candidate);
+          if (message) {
+            warn(message);
+            setResponse(next.best);
+          } else commit(candidate);
         }
         return;
       }
@@ -129,8 +140,10 @@ export function Play({
     choose(undefined);
     propose("");
     warn("");
+    setResponse("");
   }
   function jump(i: number) {
+    if (chosen) resetSelection((n) => n + 1);
     seek(i === count ? undefined : i);
     reset();
   }
@@ -153,6 +166,13 @@ export function Play({
     note(warning);
     reset();
   }
+  const preview =
+    learn && visible && warning && candidate && response
+      ? replay([candidate], game.fen())
+      : undefined;
+  const counter = preview
+    ? replay([response], preview.fen()).history({ verbose: true })[0]
+    : undefined;
   const ready = active && live && !end && mine && !error && !candidate;
   const showNotes = !!end || learn;
   const recent = history.slice(
@@ -171,9 +191,42 @@ export function Play({
       ". Revisá si podés moverlo o protegerlo."
     : "";
   const advice = step && ready ? hint(game, analyzed, step) : undefined;
+  const selected =
+    chosen && learn && ready && shown.get(chosen)?.color === color
+      ? selection(game, chosen)
+      : undefined;
+  const focus =
+    question === 2
+      ? history.at(-2)
+      : question < 0 && speaking !== undefined
+        ? recent[speaking]
+        : last;
+  let arrows: Arrow[] = [];
+  if (learn && !error) {
+    if (advice) arrows = solution(advice.arrow);
+    else if (visible) {
+      if (candidate)
+        arrows = [
+          route(
+            candidate.slice(0, 2) as Square,
+            candidate.slice(2, 4) as Square,
+            "own",
+          ),
+        ];
+      else if (selected && question < 0) arrows = distinct(selected.arrows);
+      else if (focus) {
+        arrows = moveGuides(focus, color, focus === last ? undefined : last);
+        if (ready && focus === last && target?.attack && !game.inCheck())
+          arrows = distinct([
+            route(target.attack, target.square, "attack"),
+            ...arrows,
+          ]);
+      } else if (ready && !count && question < 0) arrows = opening();
+    }
+  }
   let title = "Controlá el centro",
     text =
-      "Tocá el peón de e2 o d2 y después un punto del tablero. Avanzar un peón central les abre camino a tus piezas.";
+      "Probá e2 a e4 o d2 a d4. Tocá el peón y después su destino. Avanzar un peón central les abre camino a tus piezas.";
   let mark: Square | undefined;
   if (count) {
     title = "Tu próximo paso";
@@ -197,9 +250,9 @@ export function Play({
     text = modes[mode];
     mark = undefined;
   }
-  if (chosen && learn && ready && shown.get(chosen)?.color === color) {
+  if (selected) {
     title = "Explorá tus opciones";
-    text = selection(game, chosen);
+    text = selected.text;
     mark = undefined;
   }
   if (question === 0) {
@@ -301,6 +354,24 @@ export function Play({
           <p>
             Si movés de {candidate.slice(0, 2)} a {candidate.slice(2, 4)}…
           </p>
+          {preview && counter && (
+            <div className="warning-board" inert>
+              <Board
+                game={preview}
+                orientation={orientation}
+                assist={false}
+                arrows={[
+                  route(
+                    counter.from,
+                    counter.to,
+                    counter.captured || counter.san.includes("#")
+                      ? "attack"
+                      : "rival",
+                  ),
+                ]}
+              />
+            </div>
+          )}
           <p>{warning}</p>
           <button className="primary" onClick={reset}>
             Pensarlo de nuevo
@@ -345,7 +416,7 @@ export function Play({
       <div className="layout">
         <div className="table">
           {player(orientation === "w" ? "b" : "w")}
-          <div className="frame">
+          <div className="frame" ref={boardFrame}>
             {learn && live && (
               <div
                 className="evaluation"
@@ -367,12 +438,12 @@ export function Play({
               </div>
             )}
             <Board
-              key={shown.fen() + orientation + mode}
+              key={shown.fen() + orientation + mode + boardReset}
               game={shown}
               orientation={orientation}
               play={ready ? play : undefined}
               mark={ready ? mark : undefined}
-              arrow={advice?.arrow}
+              arrows={arrows}
               assist={learn}
               onSelect={(s) => {
                 choose(s);
@@ -384,6 +455,13 @@ export function Play({
             />
           </div>
           {player(orientation)}
+          {learn && (
+            <ArrowKey
+              arrows={arrows}
+              visible={visible}
+              toggle={() => toggle(!visible)}
+            />
+          )}
         </div>
         <aside>
           <section className="mentor">
@@ -398,7 +476,10 @@ export function Play({
                 {end ? "Revisión" : solo ? "Jugar" : "Tu mentor"}
                 {showNotes && (
                   <Narrator
-                    moves={recent}
+                    onSpeak={setSpeaking}
+                    moves={
+                      learn && (selected || question >= 0 || step) ? [] : recent
+                    }
                     color={color}
                     intro={text}
                     active={
@@ -415,7 +496,25 @@ export function Play({
               <p aria-live="polite">{text}</p>
             </div>
             {showNotes && index > 0 && (
-              <Commentary moves={recent} color={color} />
+              <Commentary
+                moves={recent}
+                color={color}
+                selected={
+                  learn && visible && !chosen && !step && !candidate
+                    ? focus
+                    : undefined
+                }
+                onReview={
+                  learn && !candidate && visible
+                    ? (i) => {
+                        jump(index - recent.length + 1 + i);
+                        const board = boardFrame.current;
+                        if (board && board.getBoundingClientRect().top < 0)
+                          board.scrollIntoView({ block: "center" });
+                      }
+                    : undefined
+                }
+              />
             )}
             {showNotes && index > 0 && live && count > 2 && (
               <small className="history-tip">

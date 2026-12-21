@@ -29,20 +29,58 @@ const controls = (g: Chess, from: Square, c: Color) =>
   SQUARES.filter((s) => g.attackers(s, c).includes(from));
 
 // Describe observable effects, never an assumed plan or a verdict on move quality.
-export function explain(m: Move) {
+export type ArrowKind = "own" | "rival" | "attack" | "cover" | "solution";
+export type Arrow = { from: Square; to: Square; kind: ArrowKind };
+export const route = (from: Square, to: Square, kind: ArrowKind): Arrow => ({
+  from,
+  to,
+  kind,
+});
+export function annotate(m: Move, color: Color) {
   const before = new Chess(m.before),
     after = new Chess(m.after);
-  const effects: string[] = [];
+  const kind = m.color === color ? "own" : "rival";
+  const movement = [route(m.from, m.to, kind)];
+  const effects: { text: string; arrows: Arrow[] }[] = [];
+  function add(text: string, arrows: Arrow[] = []) {
+    effects.push({ text, arrows });
+  }
+  const coverage = (targets: Square[]) =>
+    targets.map((to) => route(m.to, to, "cover"));
+  function finish(limit = effects.length) {
+    const included = effects.slice(0, limit);
+    return {
+      text: included.map((e) => e.text).join(" "),
+      arrows: [...movement, ...included.flatMap((e) => e.arrows)],
+    };
+  }
+  const king = after
+    .board()
+    .flat()
+    .find((p) => p?.type === "k" && p.color === after.turn())!;
+  const check = after.inCheck()
+    ? after
+        .attackers(king.square, m.color)
+        .map((from) => route(from, king.square, "attack"))
+    : [];
+
   if (m.isKingsideCastle() || m.isQueensideCastle())
-    effects.push(
+    add(
       "El enroque aleja al rey del centro y lleva la torre a " +
         (m.isKingsideCastle() ? "f" : "d") +
         m.to[1] +
         ".",
+      [
+        route(
+          ((m.isKingsideCastle() ? "h" : "a") + m.to[1]) as Square,
+          ((m.isKingsideCastle() ? "f" : "d") + m.to[1]) as Square,
+          kind,
+        ),
+      ],
     );
   if (m.captured) {
     const at = m.isEnPassant() ? m.to[0] + m.from[1] : m.to;
-    effects.push(
+    add(
       "La captura" +
         (m.isEnPassant() ? " al paso" : "") +
         " elimina " +
@@ -53,20 +91,26 @@ export function explain(m: Move) {
     );
   }
   if (m.promotion)
-    effects.push(
+    add(
       "El peón se convierte en " +
         names[m.promotion] +
         " y cambia las casillas que puede controlar.",
     );
-  if (after.isCheckmate())
-    return [
-      ...effects,
+  if (after.isCheckmate()) {
+    add(
       "Es mate. El rey está en jaque y ninguna jugada legal puede salvarlo.",
-    ].join(" ");
-  if (after.isStalemate())
-    return "Es ahogado. El rival no está en jaque y no tiene jugadas legales, así que son tablas.";
+      check,
+    );
+    return finish();
+  }
+  if (after.isStalemate()) {
+    add(
+      "Es ahogado. El rival no está en jaque y no tiene jugadas legales, así que son tablas.",
+    );
+    return finish();
+  }
   if (before.inCheck())
-    effects.push(
+    add(
       m.piece === "k"
         ? "El rey sale del jaque."
         : m.captured
@@ -74,9 +118,9 @@ export function explain(m: Move) {
           : "La pieza se interpone y corta el jaque.",
     );
   if (after.inCheck())
-    effects.push("Es jaque. La próxima jugada tiene que proteger al rey.");
+    add("Es jaque. La próxima jugada tiene que proteger al rey.", check);
   if (effects.length >= 2 || m.isKingsideCastle() || m.isQueensideCastle())
-    return effects.join(" ");
+    return finish();
   const seen = controls(after, m.to, m.color);
   const enemy = after.turn();
   const attacked = seen
@@ -88,8 +132,9 @@ export function explain(m: Move) {
   );
   const defended = defenses.find((s) => after.isAttacked(s, enemy));
   if (defended)
-    effects.push(
+    add(
       "Refuerza la defensa de " + defended + ", que está bajo ataque.",
+      coverage([defended]),
     );
   const uncovered = after
     .board()
@@ -106,12 +151,20 @@ export function explain(m: Move) {
           ),
     );
   if (uncovered)
-    effects.push(
+    add(
       "Al liberar " +
         m.from +
         ", otra pieza también puede atacar " +
         uncovered.square +
         ".",
+      after
+        .attackers(uncovered.square, m.color)
+        .filter(
+          (s) =>
+            s !== m.to &&
+            !before.attackers(uncovered.square, m.color).includes(s),
+        )
+        .map((s) => route(s, uncovered.square, "attack")),
     );
   const opens = before
     .attackers(m.from, m.color)
@@ -123,7 +176,7 @@ export function explain(m: Move) {
   const escape =
     before.isAttacked(m.from, enemy) && !after.isAttacked(m.to, enemy);
   if (attacked.length)
-    effects.push(
+    add(
       (attacked.length > 1 ? "Ataque doble. Desde " : "Desde ") +
         m.to +
         " ataca " +
@@ -136,87 +189,103 @@ export function explain(m: Move) {
             ),
         ) +
         ".",
+      attacked.slice(0, 2).map((s) => route(m.to, s, "attack")),
     );
   if (escape && !before.inCheck())
-    effects.push(
+    add(
       "Sale del ataque en " +
         m.from +
         " y llega a una casilla sin ataques rivales.",
     );
   if (center.includes(m.to))
-    effects.push(
+    add(
       "Ocupa el centro" +
         (central.length ? " y controla " + list(central) : "") +
         ".",
+      coverage(central),
     );
   if (opens.length && m.piece === "p")
-    effects.push(
+    add(
       "Al liberar " +
         m.from +
         ", abre paso para " +
         list(opens.map((s) => piece(before.get(s)!.type) + " de " + s)) +
         ".",
+      opens.map((s) => route(s, m.from, "cover")),
     );
   if (
     ["b", "n"].includes(m.piece) &&
     m.from[1] !== m.to[1] &&
     m.from[1] === (m.color === "w" ? "1" : "8")
   ) {
-    effects.push(
+    add(
       "Sale de la primera línea" +
         (central.length
           ? " para disputar el centro desde " + m.to
           : " y deja libre " + m.from) +
         ".",
+      coverage(central),
     );
   } else if (!center.includes(m.to) && central.length)
-    effects.push(
+    add(
       "Desde ahí controla " + list(central) + " y disputa el centro.",
+      coverage(central),
     );
   if (!defended && defenses.length)
-    effects.push("Ahora defiende " + list(defenses.slice(0, 2)) + ".");
+    add(
+      "Ahora defiende " + list(defenses.slice(0, 2)) + ".",
+      coverage(defenses.slice(0, 2)),
+    );
   if (!effects.length) {
     const gained = seen.filter(
       (s) => !before.attackers(s, m.color).includes(m.from),
     );
     if (gained.length)
-      effects.push(
+      add(
         "Ahora controla " +
           list(gained.slice(0, 3)) +
           ". Conviene mirar qué piezas podrían entrar ahí.",
+        coverage(gained.slice(0, 3)),
       );
     else if (seen.length)
-      effects.push(
+      add(
         "Desde " + m.to + " sigue cubriendo " + list(seen.slice(0, 3)) + ".",
+        coverage(seen.slice(0, 3)),
       );
-    else
-      effects.push(
-        "Deja libre " + m.from + " para que otra pieza pueda usarla.",
-      );
+    else add("Deja libre " + m.from + " para que otra pieza pueda usarla.");
   }
-  return effects.slice(0, 2).join(" ");
+  return finish(2);
 }
 
+export function explain(m: Move) {
+  return annotate(m, m.color).text;
+}
 export function selection(g: Chess, from: Square) {
   const moves = g.moves({ square: from, verbose: true });
   const label = names[g.get(from)!.type] + " de " + from;
   if (!moves.length)
-    return "Tu " + label + " no tiene movimientos legales. Tocá otra pieza.";
+    return {
+      text: "Tu " + label + " no tiene movimientos legales. Tocá otra pieza.",
+      arrows: [] as Arrow[],
+    };
   const captures = moves.filter((m) => m.captured);
   const preferred =
     captures[0] ?? moves.find((m) => center.includes(m.to)) ?? moves[0];
   const n = new Set(moves.map((m) => m.to)).size;
-  return (
-    "Tu " +
-    label +
-    " tiene " +
-    n +
-    (n === 1 ? " destino legal." : " destinos legales.") +
-    " Si vas a " +
-    preferred.to +
-    ", fijate qué cambia. " +
-    explain(preferred)
-  );
+  const info = annotate(preferred, g.turn());
+  return {
+    arrows: info.arrows,
+    text:
+      "Tu " +
+      label +
+      " tiene " +
+      n +
+      (n === 1 ? " destino legal." : " destinos legales.") +
+      " Si vas a " +
+      preferred.to +
+      ", fijate qué cambia. " +
+      info.text,
+  };
 }
 export function describe(m: Move, color: Color) {
   return {
@@ -228,7 +297,7 @@ export function describe(m: Move, color: Color) {
       m.from +
       " → " +
       m.to,
-    text: explain(m),
+    ...annotate(m, color),
   };
 }
 export function caution(m: Move, base: Analysis, next: Analysis, mode: Mode) {

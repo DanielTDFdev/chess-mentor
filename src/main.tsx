@@ -161,7 +161,7 @@ function App() {
                   onChange={() => sound(!audio)}
                 />
               </label>
-              <p>Chess Mentor · v0.2</p>
+              <p>Chess Mentor · v0.2.1</p>
               <p>
                 <a href="./credits.html" target="_blank" rel="noreferrer">
                   Licencias y código de Stockfish

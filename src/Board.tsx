@@ -1,3 +1,5 @@
+import { Arrows } from "./Arrows";
+import type { Arrow } from "./mentor";
 import { useRef, useState, type PointerEvent } from "react";
 import { type Chess, type Color, type Square, SQUARES } from "chess.js";
 import { names, side } from "./chess";
@@ -13,7 +15,7 @@ type Props = {
   orientation: Color;
   play?: (s: string) => void;
   mark?: Square;
-  arrow?: readonly Square[];
+  arrows?: Arrow[];
   assist: boolean;
   onSelect?: (s?: Square) => void;
 };
@@ -22,7 +24,7 @@ export function Board({
   orientation,
   play,
   mark,
-  arrow,
+  arrows = [],
   assist,
   onSelect,
 }: Props) {
@@ -156,30 +158,7 @@ export function Board({
           </button>
         );
       })}
-      {arrow && (
-        <svg className="arrow" viewBox="0 0 8 8">
-          <defs>
-            <marker
-              id="tip"
-              markerWidth="3"
-              markerHeight="3"
-              orient="auto"
-              refX="2.5"
-              refY="1.5"
-            >
-              <path fill="#f99b23" d="M0 0L3 1.5 0 3Z" />
-            </marker>
-          </defs>
-          <path
-            d={
-              "M" + coord(arrow[0]).join(" ") + "L" + coord(arrow[1]).join(" ")
-            }
-            stroke="#f99b23"
-            strokeWidth=".16"
-            markerEnd="url(#tip)"
-          />
-        </svg>
-      )}
+      {!drag && !promo && <Arrows arrows={arrows} coord={coord} />}
       {promo && (
         <div className="promotion">
           {["q", "r", "b", "n"].map((t) => (
