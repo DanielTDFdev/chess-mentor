@@ -86,7 +86,20 @@ test("la voz sigue primero la jugada propia y después la respuesta", async ({
   await start(page, ["e2e4", "d7d5"]);
   await page.getByText("Escuchar", { exact: true }).click();
   await expect(page.locator(".arrow .guide-own")).toBeVisible();
-  await page.evaluate(() => window.dispatchEvent(new Event("next-voice")));
+  const advance = () =>
+    page.evaluate(() => window.dispatchEvent(new Event("next-voice")));
+  for (const from of ["e4", "d1", "f1", "d7"]) {
+    await advance();
+    await expect(page.locator(".arrow .guide")).toHaveAttribute(
+      "data-from",
+      from,
+    );
+  }
   await expect(page.locator(".arrow .guide-rival")).toBeVisible();
+  await advance();
+  await expect(page.locator(".arrow .guide")).toHaveCount(1);
   await expect(page.locator(".arrow .guide-attack")).toBeVisible();
+  await page.locator(".listen").click();
+  await advance();
+  await expect(page.locator(".arrow .guide-rival")).toBeVisible();
 });

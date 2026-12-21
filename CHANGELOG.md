@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## 0.2.4
+
+- En Aprender, cada frase del profesor muestra su propia flecha para que puedas seguir la explicación. Al terminar vuelven a aparecer todas. También funciona con «Volver a escuchar».
+
 ## 0.2.3
 
 - En Aprender, «Volver a escuchar» repite la explicación de una jugada y vuelve a mostrar sus flechas sin avanzar la partida. Si falta la voz del navegador, podés seguir el texto y las flechas.

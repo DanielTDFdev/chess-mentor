@@ -1,8 +1,8 @@
 import { distinct, moveGuides, opening, solution } from "./guides";
-import { route, type Arrow } from "./mentor";
+import { annotate, route, type Arrow, type Phrase } from "./mentor";
 import { ArrowKey } from "./Arrows";
 import { useSaved } from "./storage";
-import { Commentary, Narrator } from "./Commentary";
+import { Commentary, Narrator, type Spoken } from "./Commentary";
 import {
   modeOf,
   modes,
@@ -61,7 +61,7 @@ export function Play({
   const [visible, toggle] = useSaved("guides", true);
   const [repeat, setRepeat] = useState<number>();
   const sequence = useRef(0);
-  const [speaking, setSpeaking] = useState<number>();
+  const [speaking, setSpeaking] = useState<Spoken>();
   const [boardReset, resetSelection] = useState(0);
   const [chosen, choose] = useState<Square>();
   const [candidate, propose] = useState("");
@@ -217,8 +217,8 @@ export function Play({
       ? last
       : question === 2
         ? history.at(-2)
-        : question < 0 && speaking !== undefined
-          ? recent[speaking]
+        : question < 0 && speaking?.index !== undefined
+          ? recent[speaking.index]
           : last;
   let arrows: Arrow[] = [];
   if (learn && !error) {
@@ -326,6 +326,38 @@ export function Play({
   if (error) {
     title = "Motor no disponible";
     text = "No pude cargar Stockfish. Revisá tu conexión y recargá la página.";
+  }
+  let intro: Phrase[] = [{ text, arrow: arrows[0] }];
+  if (learn && !error && !advice && !candidate && !end && live && ready) {
+    if (question === 1 || question === 2) {
+      if (focus) {
+        intro = annotate(focus, color).phrases.slice(1);
+        const extra = question === 1 ? threat : review;
+        if (extra)
+          intro.push({
+            text: extra,
+            arrow:
+              question === 1 && target?.attack
+                ? route(target.attack, target.square, "attack")
+                : undefined,
+          });
+      }
+    } else if (question < 0 && selected?.phrases) intro = selected.phrases;
+    else if (question < 0 && !count && !selected) {
+      const [king, queen] = opening();
+      intro = [
+        { text: "Probá e2 a e4.", arrow: king },
+        {
+          text: "Otra opción es d2 a d4. Tocá el peón y después su destino. Avanzar un peón central les abre camino a tus piezas.",
+          arrow: queen,
+        },
+      ];
+    }
+  }
+  if (speaking && learn) {
+    const a = speaking.arrow;
+    arrows =
+      a && arrows.some((g) => g.from === a.from && g.to === a.to) ? [a] : [];
   }
   const score = game.isCheckmate()
     ? mine
@@ -518,7 +550,7 @@ export function Play({
                       learn && (selected || question >= 0 || step) ? [] : recent
                     }
                     color={color}
-                    intro={text}
+                    intro={intro}
                     active={
                       active &&
                       !error &&

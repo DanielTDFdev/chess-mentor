@@ -1,6 +1,6 @@
 import type { Color, Move } from "chess.js";
-import { describe } from "./mentor";
-import { useEffect, useState, useRef } from "react";
+import { describe, type Phrase, type Arrow } from "./mentor";
+import { useLayoutEffect, useState, useRef } from "react";
 import { Volume2, VolumeX, MoveUpRight, RotateCcw } from "lucide-react";
 export function Commentary({
   moves,
@@ -56,6 +56,7 @@ export function Commentary({
   );
 }
 
+export type Spoken = { index?: number; arrow?: Arrow };
 export function Narrator({
   moves,
   color,
@@ -67,9 +68,9 @@ export function Narrator({
 }: {
   moves: Move[];
   color: Color;
-  intro: string;
+  intro: Phrase[];
   active: boolean;
-  onSpeak: (index?: number) => void;
+  onSpeak: (step?: Spoken) => void;
   startAtReply: boolean;
   repeat?: number;
 }) {
@@ -80,32 +81,31 @@ export function Narrator({
     !!window.speechSynthesis && typeof SpeechSynthesisUtterance !== "undefined";
   const first = moves[0],
     second = moves[1];
-  const opening = first ? "" : intro;
-  useEffect(() => {
+  // Identical phrases must not restart speech on a board redraw.
+  const opening = first ? "" : JSON.stringify(intro);
+  useLayoutEffect(() => {
     const once = repeat !== undefined && handled.current !== repeat;
     if (!supported || (!enabled && !once) || !active) return;
     if (once) handled.current = repeat;
     let cancelled = false;
-    function speak(index: number) {
-      const m = index === 0 ? first : second;
-      const words = m
-        ? (m.color === color ? "Moviste" : "El rival movió") +
-          " de " +
-          m.from +
-          " a " +
-          m.to +
-          ". " +
-          describe(m, color).text
-        : opening;
-      const speech = new SpeechSynthesisUtterance(words);
+    const queue = first
+      ? [first, second].flatMap((move, index) => {
+          if (!move || (!index && second && (once || startAtReply))) return [];
+          return describe(move, color).phrases.map((p) => ({ ...p, index }));
+        })
+      : (JSON.parse(opening) as Phrase[]).map((p) => ({
+          ...p,
+          index: undefined,
+        }));
+    function speak(position: number) {
+      const { text, index, arrow } = queue[position];
+      const speech = new SpeechSynthesisUtterance(text);
       speech.lang = "es-AR";
       speech.rate = 0.96;
-      speech.onstart = () => {
-        if (!cancelled && m) onSpeak(index);
-      };
+      onSpeak({ index, arrow });
       speech.onend = () => {
         if (cancelled) return;
-        if (!once && index === 0 && second) speak(1);
+        if (position + 1 < queue.length) speak(position + 1);
         else onSpeak();
       };
       speech.onerror = () => {
@@ -117,7 +117,7 @@ export function Narrator({
       };
       window.speechSynthesis.speak(speech);
     }
-    speak((once || startAtReply) && second ? 1 : 0);
+    if (queue.length) speak(0);
     return () => {
       cancelled = true;
       window.speechSynthesis.cancel();

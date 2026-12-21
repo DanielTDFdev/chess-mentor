@@ -36,20 +36,51 @@ export const route = (from: Square, to: Square, kind: ArrowKind): Arrow => ({
   to,
   kind,
 });
+export type Phrase = { text: string; arrow?: Arrow };
 export function annotate(m: Move, color: Color) {
   const before = new Chess(m.before),
     after = new Chess(m.after);
   const kind = m.color === color ? "own" : "rival";
   const movement = [route(m.from, m.to, kind)];
-  const effects: { text: string; arrows: Arrow[] }[] = [];
-  function add(text: string, arrows: Arrow[] = []) {
-    effects.push({ text, arrows });
+  const effects: { text: string; arrows: Arrow[]; phrases: Phrase[] }[] = [];
+  function add(
+    text: string,
+    arrows: Arrow[] = [],
+    say?: (a: Arrow, i: number) => string,
+  ) {
+    const phrases =
+      arrows.length < 2
+        ? [{ text, arrow: arrows[0] ?? movement[0] }]
+        : arrows.map((arrow, i) => ({
+            arrow,
+            text: say
+              ? say(arrow, i)
+              : (i === 0 ? text + " Desde " : "También desde ") +
+                arrow.from +
+                " se ataca " +
+                arrow.to +
+                ".",
+          }));
+    effects.push({ text, arrows, phrases });
   }
   const coverage = (targets: Square[]) =>
     targets.map((to) => route(m.to, to, "cover"));
   function finish(limit = effects.length) {
     const included = effects.slice(0, limit);
     return {
+      phrases: [
+        {
+          text:
+            (m.color === color ? "Moviste" : "El rival movió") +
+            " de " +
+            m.from +
+            " a " +
+            m.to +
+            ".",
+          arrow: movement[0],
+        },
+        ...included.flatMap((e) => e.phrases),
+      ],
       text: included.map((e) => e.text).join(" "),
       arrows: [...movement, ...included.flatMap((e) => e.arrows)],
     };
@@ -190,6 +221,12 @@ export function annotate(m: Move, color: Color) {
         ) +
         ".",
       attacked.slice(0, 2).map((s) => route(m.to, s, "attack")),
+      ({ to }, i) =>
+        (i ? "También ataca " : "Ataque doble. Desde " + m.to + " ataca ") +
+        piece(after.get(to)!.type).replace(/^el /, "al ") +
+        " de " +
+        to +
+        ".",
     );
   if (escape && !before.inCheck())
     add(
@@ -203,6 +240,8 @@ export function annotate(m: Move, color: Color) {
         (central.length ? " y controla " + list(central) : "") +
         ".",
       coverage(central),
+      ({ to }, i) =>
+        (i ? "También controla " : "Ocupa el centro y controla ") + to + ".",
     );
   if (opens.length && m.piece === "p")
     add(
@@ -212,6 +251,14 @@ export function annotate(m: Move, color: Color) {
         list(opens.map((s) => piece(before.get(s)!.type) + " de " + s)) +
         ".",
       opens.map((s) => route(s, m.from, "cover")),
+      ({ from }, i) =>
+        (i
+          ? "También abre paso para "
+          : "Al liberar " + m.from + ", abre paso para ") +
+        piece(before.get(from)!.type) +
+        " de " +
+        from +
+        ".",
     );
   if (
     ["b", "n"].includes(m.piece) &&
@@ -225,16 +272,27 @@ export function annotate(m: Move, color: Color) {
           : " y deja libre " + m.from) +
         ".",
       coverage(central),
+      ({ to }, i) =>
+        (i
+          ? "También controla "
+          : "Sale de la primera línea y disputa el centro. Controla ") +
+        to +
+        ".",
     );
   } else if (!center.includes(m.to) && central.length)
     add(
       "Desde ahí controla " + list(central) + " y disputa el centro.",
       coverage(central),
+      ({ to }, i) =>
+        (i ? "También controla " : "Desde ahí disputa el centro. Controla ") +
+        to +
+        ".",
     );
   if (!defended && defenses.length)
     add(
       "Ahora defiende " + list(defenses.slice(0, 2)) + ".",
       coverage(defenses.slice(0, 2)),
+      ({ to }, i) => (i ? "También defiende " : "Ahora defiende ") + to + ".",
     );
   if (!effects.length) {
     const gained = seen.filter(
@@ -246,11 +304,22 @@ export function annotate(m: Move, color: Color) {
           list(gained.slice(0, 3)) +
           ". Conviene mirar qué piezas podrían entrar ahí.",
         coverage(gained.slice(0, 3)),
+        ({ to }, i) =>
+          (i ? "También controla " : "Ahora controla ") +
+          to +
+          "." +
+          (i === Math.min(gained.length, 3) - 1
+            ? " Conviene mirar qué piezas podrían entrar ahí."
+            : ""),
       );
     else if (seen.length)
       add(
         "Desde " + m.to + " sigue cubriendo " + list(seen.slice(0, 3)) + ".",
         coverage(seen.slice(0, 3)),
+        ({ to }, i) =>
+          (i ? "También cubre " : "Desde " + m.to + " sigue cubriendo ") +
+          to +
+          ".",
       );
     else add("Deja libre " + m.from + " para que otra pieza pueda usarla.");
   }
@@ -273,18 +342,19 @@ export function selection(g: Chess, from: Square) {
     captures[0] ?? moves.find((m) => center.includes(m.to)) ?? moves[0];
   const n = new Set(moves.map((m) => m.to)).size;
   const info = annotate(preferred, g.turn());
+  const intro =
+    "Tu " +
+    label +
+    " tiene " +
+    n +
+    (n === 1 ? " destino legal." : " destinos legales.") +
+    " Si vas a " +
+    preferred.to +
+    ", fijate qué cambia.";
   return {
     arrows: info.arrows,
-    text:
-      "Tu " +
-      label +
-      " tiene " +
-      n +
-      (n === 1 ? " destino legal." : " destinos legales.") +
-      " Si vas a " +
-      preferred.to +
-      ", fijate qué cambia. " +
-      info.text,
+    text: intro + " " + info.text,
+    phrases: [{ text: intro, arrow: info.arrows[0] }, ...info.phrases.slice(1)],
   };
 }
 export function describe(m: Move, color: Color) {
