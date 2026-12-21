@@ -1152,3 +1152,63 @@ main > details {
     margin-bottom: 8px;
   }
 }
+
+.discuss,
+.discussion form button {
+  flex: none;
+}
+.discussion button {
+  background: var(--tint);
+  color: var(--accent);
+  padding: 10px 12px;
+  font-size: 14px;
+}
+.discuss {
+  margin-top: 8px;
+  width: 100%;
+}
+.discussion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.discussion form {
+  display: flex;
+  width: 100%;
+  gap: 6px;
+}
+.discussion input {
+  min-width: 0;
+  flex: 1;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  font: inherit;
+  font-size: 16px;
+  background: var(--bg);
+  color: var(--ink);
+}
+.discussion form button {
+  flex: none;
+}
+.discussion button {
+  flex: auto;
+}
+.discussion small {
+  width: 100%;
+}
+@media (max-width: 840px) {
+  .mentor:has(.discussion) {
+    flex-direction: column;
+  }
+  .mentor:has(.discussion) .coach-action {
+    order: 3;
+  }
+  .mentor:has(.discussion) .intro {
+    order: 1;
+  }
+  .discussion {
+    order: 2;
+  }
+}

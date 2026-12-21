@@ -196,6 +196,7 @@ export function Play({
     reportVoiceError,
   );
   const scene = demo.scene;
+  const discussion = demo.discussion;
   const board = scene?.game ?? preview ?? shown;
   const demoBox = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -211,7 +212,7 @@ export function Play({
       (innerWidth > 840 && frame.getBoundingClientRect().bottom > innerHeight)
     )
       window.scrollBy({ top: top - 12 });
-  }, [demo.active, preview?.fen()]);
+  }, [demo.active, demo.debating, scene?.stage, preview?.fen()]);
   const showNotes = !!end || learn;
   const recent = history.slice(
     Math.max(0, index - (live && last?.color !== color ? 2 : 1)),
@@ -489,12 +490,19 @@ export function Play({
               game={board}
               animateLast={!quiet || !!scene?.arrow || !!preview}
               orientation={orientation}
-              play={ready && !demo.active ? play : undefined}
+              play={
+                scene?.stage === "choose"
+                  ? discussion.play
+                  : ready && !demo.active
+                    ? play
+                    : undefined
+              }
               mark={demo.active ? scene?.mark : ready ? mark : undefined}
               arrows={arrows}
               repeat={repeat}
               assist={learn}
               onSelect={(s) => {
+                if (demo.active) return;
                 setRepeat(undefined);
                 choose(s);
                 if (s) silence(false);
@@ -557,6 +565,17 @@ export function Play({
                         </>
                       )}
                     </button>
+                    {demo.canDiscuss && (demo.active || quiet) && (
+                      <button
+                        className="discuss"
+                        onClick={() => {
+                          unlock();
+                          demo.discuss();
+                        }}
+                      >
+                        ¿Y si el rival juega otra cosa?
+                      </button>
+                    )}
                     {demo.failed && (
                       <p role="status">
                         No pude mostrar el ejemplo. Podés volver a intentarlo.
@@ -574,17 +593,25 @@ export function Play({
             >
               <h2>
                 <Sparkles />
-                {demo.active
-                  ? scene?.stage === "reply"
-                    ? "Una respuesta posible"
-                    : scene?.stage === "move"
-                      ? "Mi jugada"
-                      : "Mirá el tablero"
-                  : end
-                    ? "Revisión"
-                    : solo
-                      ? "Jugar"
-                      : "Tu mentor"}
+                {demo.debating
+                  ? scene?.stage === "choose"
+                    ? "Jugá por el rival"
+                    : scene?.stage === "check"
+                      ? "Tu idea"
+                      : scene?.stage === "follow"
+                        ? "Cómo seguiría"
+                        : "Otra opción"
+                  : demo.active
+                    ? scene?.stage === "reply"
+                      ? "Una respuesta posible"
+                      : scene?.stage === "move"
+                        ? "Mi jugada"
+                        : "Mirá el tablero"
+                    : end
+                      ? "Revisión"
+                      : solo
+                        ? "Jugar"
+                        : "Tu mentor"}
                 {showNotes && (
                   <Narrator
                     onVoiceError={reportVoiceError}
@@ -624,7 +651,9 @@ export function Play({
               )}
               {demo.active ? (
                 <p className="demo-line" aria-live="polite">
-                  <span className={scene ? "reading-now" : ""}>
+                  <span
+                    className={scene && !demo.debating ? "reading-now" : ""}
+                  >
                     {scene?.text ?? "Estoy mirando la posición…"}
                   </span>
                 </p>
@@ -649,6 +678,80 @@ export function Play({
                 </>
               )}
             </div>
+            {demo.debating && (
+              <div className="discussion">
+                {scene?.stage === "choose" ? (
+                  <>
+                    {discussion.capture && (
+                      <button
+                        className="primary"
+                        onClick={() => discussion.play(discussion.capture!.lan)}
+                      >
+                        ¿Y si su {names[discussion.capture.piece]} captura mi{" "}
+                        {names[discussion.capture.captured!]}?
+                      </button>
+                    )}
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        unlock();
+                        discussion.ask(
+                          String(new FormData(e.currentTarget).get("query")),
+                        );
+                      }}
+                    >
+                      <input
+                        name="query"
+                        aria-label="Preguntar por una captura"
+                        placeholder="¿Y si la reina come al alfil?"
+                        maxLength={160}
+                        required
+                      />
+                      <button type="submit">Preguntar</button>
+                    </form>
+                  </>
+                ) : (
+                  <>
+                    {discussion.pending && (
+                      <small role="status">
+                        Estoy comparando las respuestas…
+                      </small>
+                    )}
+                    {discussion.verdict?.alternative && (
+                      <button
+                        onClick={() =>
+                          discussion.show(
+                            discussion.view === "alternative"
+                              ? undefined
+                              : "alternative",
+                          )
+                        }
+                      >
+                        {discussion.view === "alternative"
+                          ? "Volver a tu idea"
+                          : "Ver otra sugerencia"}
+                      </button>
+                    )}
+                    {discussion.verdict?.follow && (
+                      <button
+                        onClick={() =>
+                          discussion.show(
+                            discussion.view === "follow" ? undefined : "follow",
+                          )
+                        }
+                      >
+                        {discussion.view === "follow"
+                          ? "Volver a tu idea"
+                          : "Ver cómo sigo"}
+                      </button>
+                    )}
+                    <button onClick={discussion.reset}>
+                      Probar otra respuesta
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
             {!demo.active && !preview && showNotes && index > 0 && (
               <Commentary
                 learn={learn}

@@ -17,7 +17,7 @@ export class Engine {
     };
     this.worker.postMessage("uci");
   }
-  search(fen: string, signal: AbortSignal, level = -1) {
+  search(fen: string, signal: AbortSignal, level = -1, depth = 10) {
     const job = this.queue.then(
       () =>
         new Promise<Analysis>((resolve, reject) => {
@@ -53,7 +53,7 @@ export class Engine {
           };
           send("setoption name Skill Level value " + ([0, 6, 14][level] ?? 20));
           send("position fen " + fen);
-          send("go depth " + ([3, 6, 10][level] ?? 10));
+          send("go depth " + ([3, 6, 10][level] ?? depth));
         }),
     );
     this.queue = job.then(

@@ -1,3 +1,4 @@
+import { useDiscussion } from "./useDiscussion";
 import { narrate } from "./voice";
 import { useState, useEffect, type RefObject } from "react";
 import type { Engine, Analysis } from "./engine";
@@ -15,8 +16,33 @@ export function useDemo(
   const [frames, setFrames] = useState<Scene[]>([]);
   const [index, seek] = useState(0);
   const [failed, fail] = useState(false);
-  const active = running && available;
-  const scene = active ? frames[index] : undefined;
+  const [debating, debate] = useState(false);
+  const active = (running || debating) && available;
+  const discussion = useDiscussion(frames, engine, active && debating);
+  const scene = active
+    ? debating
+      ? discussion.scene
+      : frames[index]
+    : undefined;
+  const canDiscuss =
+    available &&
+    !debating &&
+    frames.length === 3 &&
+    frames[0].game.fen() === analysis?.fen &&
+    (!running || index > 0);
+  function discuss() {
+    run(false);
+    discussion.reset();
+    debate(true);
+  }
+  useEffect(() => {
+    if (!debating || !voice || !scene || discussion.pending) return;
+    return narrate(
+      scene.text,
+      () => onVoiceError(false),
+      () => onVoiceError(true),
+    );
+  }, [debating, voice, scene?.text, discussion.pending, onVoiceError]);
   function start() {
     fail(false);
     setFrames([]);
@@ -24,16 +50,17 @@ export function useDemo(
     run(true);
   }
   function stop() {
+    debate(false);
     run(false);
   }
   useEffect(() => {
     if (!available) {
-      run(false);
+      stop();
       fail(false);
     }
   }, [available]);
   useEffect(() => {
-    if (!active || !analysis) return;
+    if (!running || !available || !analysis) return;
     const controller = new AbortController();
     const signal = controller.signal;
     demonstrate(
@@ -51,17 +78,17 @@ export function useDemo(
         }
       });
     return () => controller.abort();
-  }, [active, analysis, moves, engine]);
+  }, [running, available, analysis, moves, engine]);
   useEffect(() => {
     if (!active) return;
     function escape(e: KeyboardEvent) {
-      if (e.key === "Escape") run(false);
+      if (e.key === "Escape") stop();
     }
     window.addEventListener("keydown", escape);
     return () => window.removeEventListener("keydown", escape);
   }, [active]);
   useEffect(() => {
-    if (!scene) return;
+    if (!scene || debating) return;
     const delay =
       scene.stage === "focus"
         ? 1300
@@ -96,6 +123,16 @@ export function useDemo(
       clearTimeout(timer);
       cancel?.();
     };
-  }, [scene, index, frames.length, voice, onVoiceError]);
-  return { active, scene, start, stop, failed };
+  }, [scene, debating, index, frames.length, voice, onVoiceError]);
+  return {
+    active,
+    scene,
+    start,
+    stop,
+    failed,
+    canDiscuss,
+    discuss,
+    discussion,
+    debating,
+  };
 }

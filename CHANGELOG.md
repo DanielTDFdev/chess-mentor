@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## 0.4.0
+
+- En Aprender podés discutir la jugada del tutor sobre el tablero. El tutor advierte si la pieza queda expuesta, comprueba capturas y compara tu variante con la suya sin cambiar la partida.
+
 ## 0.3.2
 
 - El tutor habla al jugar o pedir una demostración en Aprender, salvo que lo silencies. Recuerda tu elección y usa una voz local si el navegador no puede leer en español. El control de efectos de las piezas es independiente.

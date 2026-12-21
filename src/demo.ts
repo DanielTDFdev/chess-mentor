@@ -1,10 +1,12 @@
+import { directCapture } from "./discussion.ts";
 import type { Chess, Move, Square } from "chess.js";
 import { names, reason, replay, result } from "./chess.ts";
 import { annotate, route, type Arrow } from "./mentor.ts";
 import type { Analysis } from "./engine.ts";
 
 export type Scene = {
-  stage: "focus" | "move" | "reply";
+  stage:
+    "focus" | "move" | "reply" | "choose" | "check" | "follow" | "alternative";
   game: Chess;
   text: string;
   mark?: Square;
@@ -51,6 +53,15 @@ export async function demonstrate(
   if (original.fen() !== analysis.fen) throw new Error("Cambió la posición");
   const { game, move } = suggestion(moves, analysis.best);
   const ending = result(game);
+  const capture = ending ? undefined : directCapture(game);
+  const warning = capture
+    ? " Ojo, su " +
+      names[capture.piece] +
+      " podría capturar tu " +
+      names[capture.captured!] +
+      "."
+    : "";
+
   const frames: Scene[] = [
     {
       stage: "focus",
@@ -62,7 +73,14 @@ export async function demonstrate(
       stage: "move",
       game,
       arrow: route(move.from, move.to, "solution"),
-      text: ending || "Yo movería acá. " + reason(move),
+      text:
+        ending ||
+        "Yo movería acá. " +
+          reason(move).replace(
+            " El rival también podría capturar la pieza que movés.",
+            "",
+          ) +
+          warning,
     },
   ];
   if (ending) return frames;
