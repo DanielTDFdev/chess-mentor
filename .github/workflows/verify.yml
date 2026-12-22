@@ -23,6 +23,24 @@ jobs:
           const b=await chromium.launch({channel:'chrome'})
           try {
             for(const device of ['Desktop Chrome','Pixel 5']){
+              const alex=await b.newPage({...devices[device]})
+              await alex.addInitScript(()=>{
+                const start=AudioBufferSourceNode.prototype.start
+                AudioBufferSourceNode.prototype.start=function(...args){
+                  const a=this.buffer
+                  if(this.context.state==='running' && a.sampleRate===24000 && a.duration>0.3 && a.getChannelData(0).some(v=>v>0.03))document.body.dataset.alex='yes'
+                  return start.apply(this,args)
+                }
+              })
+              await alex.goto('https://danieltdfdev.github.io/chess-mentor/')
+              await alex.getByLabel('Configuración').click()
+              await alex.locator('.alex audio').evaluate(async a=>{await a.play();a.pause()})
+              await alex.getByText(/Usar a Alex/).click()
+              await alex.getByText(/Alex está activo/).waitFor({timeout:90000})
+              await alex.getByLabel('Cerrar').click()
+              await alex.locator('.show-me').click()
+              await alex.locator('body[data-alex=yes]').waitFor()
+              await alex.close()
               const audio=await b.newPage({...devices[device]})
               await audio.addInitScript(()=>{
                 Object.defineProperty(window,'speechSynthesis',{value:undefined})
