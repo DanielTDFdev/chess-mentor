@@ -2,6 +2,7 @@
 
 ## 0.6.3
 
+- Se amplió la corrección de Daniela a todas las erres fuertes, incluidas las de «rey», «rincón» y «respuesta». Se mantiene la erre suave de «para».
 - En WebKit, la flecha y el resaltado se actualizan antes de reproducir la frase siguiente, incluso si el audio ya está en memoria.
 
 ## 0.6.2

@@ -5,7 +5,7 @@ test("Daniela reproduce una grabación y permite recuperar la voz anterior", asy
   test.setTimeout(60000);
   let pack = false;
   page.on("request", (req) => {
-    if (req.url().endsWith("daniela-v5.bin")) pack = true;
+    if (req.url().endsWith("daniela-v6.bin")) pack = true;
   });
   await page.addInitScript(() => {
     localStorage.setItem("mentor:1:alex", "yes");

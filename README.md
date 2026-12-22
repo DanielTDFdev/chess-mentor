@@ -35,7 +35,7 @@ Daniela es la voz predeterminada de Aprender. Se respetan las preferencias de qu
 
 Los ajustes de pronunciación están en `scripts/pronunciation.py`. Solo afectan la entrada de Piper. Para comprobar la erre y la separación de las vocales de «peón», ejecutá `python3 scripts/test_pronunciation.py`. El generador reutiliza los audios de la versión anterior por texto, así que al modificar una regla hay que regenerar las frases afectadas.
 
-Las grabaciones se generan con Piper y la voz es_AR-daniela-high de larcanio. Se distribuyen bajo CC BY-SA 4.0 con atribuciones en los créditos. Las frases son textos del tutor y se generan sin datos de partidas personales. La rama de recursos audio/daniela-v5 contiene los MP3 y la licencia en engine/argentina. Para desarrollar localmente, copiá esa carpeta a public/engine/argentina antes de compilar. El flujo de pruebas obtiene los archivos automáticamente.
+Las grabaciones se generan con Piper y la voz es_AR-daniela-high de larcanio. Se distribuyen bajo CC BY-SA 4.0 con atribuciones en los créditos. Las frases son textos del tutor y se generan sin datos de partidas personales. La rama de recursos audio/daniela-v6 contiene los MP3 y la licencia en engine/argentina. Para desarrollar localmente, copiá esa carpeta a public/engine/argentina antes de compilar. El flujo de pruebas obtiene los archivos automáticamente.
 
 ## Voz local de Alex
 
