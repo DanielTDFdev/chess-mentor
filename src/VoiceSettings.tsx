@@ -92,7 +92,7 @@ export function VoiceSettings() {
           preload="metadata"
           ref={sample}
           aria-label="Muestra de Daniela"
-          src="./engine/argentina/daniela.mp3?v=6"
+          src="./engine/argentina/daniela.mp3?v=8"
           onPlay={() => preview.current?.pause()}
         />
         <button

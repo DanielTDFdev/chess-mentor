@@ -1,6 +1,6 @@
 # Chaskiboom Chess Tutor
 
-Tutor de ajedrez en castellano argentino. La v0.6.3 permite practicar contra Stockfish, ver una demostración y resolver cuatro lecciones. Funciona en el navegador sin cuentas, claves ni servidor de aplicación.
+Tutor de ajedrez en castellano argentino. La v0.6.4 permite practicar contra Stockfish, ver una demostración y resolver cuatro lecciones. Funciona en el navegador sin cuentas, claves ni servidor de aplicación.
 
 La versión que estás usando aparece junto a Chess Tutor y en Configuración. Cuando el navegador activa una actualización con la app abierta, tocá **Actualizar** para cargarla cuando quieras.
 
@@ -35,7 +35,7 @@ Daniela es la voz predeterminada de Aprender. Se respetan las preferencias de qu
 
 Los ajustes de pronunciación están en `scripts/pronunciation.py`. Solo afectan la entrada de Piper. Para comprobar la erre y la separación de las vocales de «peón», ejecutá `python3 scripts/test_pronunciation.py`. El generador reutiliza los audios de la versión anterior por texto, así que al modificar una regla hay que regenerar las frases afectadas.
 
-Las grabaciones se generan con Piper y la voz es_AR-daniela-high de larcanio. Se distribuyen bajo CC BY-SA 4.0 con atribuciones en los créditos. Las frases son textos del tutor y se generan sin datos de partidas personales. La rama de recursos audio/daniela-v6 contiene los MP3 y la licencia en engine/argentina. Para desarrollar localmente, copiá esa carpeta a public/engine/argentina antes de compilar. El flujo de pruebas obtiene los archivos automáticamente.
+Las grabaciones se generan con Piper y la voz es_AR-daniela-high de larcanio. Se distribuyen bajo CC BY-SA 4.0 con atribuciones en los créditos. Las frases son textos del tutor y se generan sin datos de partidas personales. La rama de recursos audio/daniela-v8 contiene los MP3 y la licencia en engine/argentina. Para desarrollar localmente, copiá esa carpeta a public/engine/argentina antes de compilar. El flujo de pruebas obtiene los archivos automáticamente.
 
 ## Voz local de Alex
 

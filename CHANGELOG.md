@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## 0.6.4
+
+- Daniela pronuncia «peón» y «peones» sin separar las vocales en dos palabras. La muestra de Configuración reproduce el mismo «Fijate en tu peón» de la partida.
+- En las frases habladas y sus subtítulos se usa «tu oponente» para evitar que «rival» se escuche como «dival».
+
 ## 0.6.3
 
 - Se amplió la corrección de Daniela a todas las erres fuertes, incluidas las de «rey», «rincón» y «respuesta». Se mantiene la erre suave de «para».
