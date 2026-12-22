@@ -37,12 +37,11 @@ jobs:
               await ar.goto('https://danieltdfdev.github.io/chess-mentor/')
               await ar.getByLabel('Configuración').click()
               await ar.locator('.daniela audio').evaluate(async a=>{await a.play();a.pause()})
-              await ar.getByText('Usar a Daniela gratis').click()
               await ar.getByText(/Daniela está activa/).waitFor()
               await ar.getByLabel('Cerrar').click()
               await ar.locator('.show-me').click()
               await ar.locator('body[data-ar=yes]').waitFor()
-              assert.ok(await ar.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('daniela-v1.bin'))))
+              assert.ok(await ar.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('daniela-v2.bin'))))
               await ar.close()
               const alex=await b.newPage({...devices[device]})
               await alex.addInitScript(()=>{
@@ -60,7 +59,7 @@ jobs:
                 }
               })
               await alex.goto('https://danieltdfdev.github.io/chess-mentor/')
-              assert.equal(await alex.locator(".wordmark .version").innerText(),"v0.6.0")
+              assert.equal(await alex.locator(".wordmark .version").innerText(),"v0.6.1")
               await alex.getByLabel('Configuración').click()
               await alex.locator('.alex audio').evaluate(async a=>{await a.play();a.pause()})
               await alex.getByText(/Usar a Alex/).click()
@@ -75,6 +74,7 @@ jobs:
               await alex.close()
               const audio=await b.newPage({...devices[device]})
               await audio.addInitScript(()=>{
+                localStorage.setItem("mentor:1:daniela","no")
                 Object.defineProperty(window,'speechSynthesis',{value:undefined})
                 const start=AudioBufferSourceNode.prototype.start
                 AudioBufferSourceNode.prototype.start=function(...args){
@@ -89,6 +89,7 @@ jobs:
               await audio.close()
               const p=await b.newPage({...devices[device]})
               await p.addInitScript(()=>{
+                localStorage.setItem("mentor:1:daniela","no")
                 Object.defineProperty(window,'speechSynthesis',{value:{
                   speak(u){window.phrase=u;u.onstart?.();if(document.querySelector('[data-demo]'))setTimeout(()=>u.onend?.(),200)},cancel(){window.phrase=null}
                 }})
@@ -143,7 +144,7 @@ jobs:
                 }
               }
               assert.match(await p.locator('.wordmark').innerText(),/Chaskiboom/)
-              assert.equal(await p.locator('.wordmark small').innerText(),'Chess Tutor v0.6.0')
+              assert.equal(await p.locator('.wordmark small').innerText(),'Chess Tutor v0.6.1')
               const next=p.getByRole('button',{name:'Continuar',exact:true})
               await next.waitFor()
               await p.reload()
