@@ -26,20 +26,20 @@ options.intra_op_num_threads = 2
 voice.session = ort.InferenceSession(model, options, providers=["CPUExecutionProvider"])
 config = SynthesisConfig(length_scale=1.04, noise_scale=0.55, noise_w_scale=0.72)
 def record(line):
-    line = speech_input(line, voice.phonemize(line))
+    sentences = speech_input(line, voice.phonemize(line))
     encoder = lameenc.Encoder()
     encoder.set_bit_rate(64)
     encoder.set_in_sample_rate(22050)
     encoder.set_channels(1)
     encoder.set_quality(2)
-    chunks = [c.audio_int16_bytes for c in voice.synthesize(line, syn_config=config)]
+    chunks = [c.audio_int16_bytes for part in sentences for c in voice.synthesize(part, syn_config=config)]
     raw = (b'\x00\x00' * 3307).join(chunks)
     assert len(raw) > 8000
     return bytes(encoder.encode(raw) + encoder.flush())
 
 out = Path("clips")
 out.mkdir(exist_ok=True)
-(out/"daniela.mp3").write_bytes(record("Ojo, la torre del rival ataca tu peón. ¿Cómo lo defenderías?"))
+(out/"daniela.mp3").write_bytes(record("Enrocaste y ahora tu torre ataca al peón del rival."))
 prior = Path("original/engine/argentina/daniela-v2.bin").read_bytes()
 offset = struct.unpack("<I",prior[:4])[0] + 4
 previous = json.loads(prior[4:offset])
@@ -56,6 +56,6 @@ for i, line in enumerate(json.loads(Path("phrases.json").read_text())):
     if i % 50 == 0:
         print(f"::notice::Grabadas {i+1} frases")
 header = json.dumps(index,ensure_ascii=False).encode()
-(out/"daniela-v3.bin").write_bytes(struct.pack("<I",len(header)) + header + audio)
+(out/"daniela-v4.bin").write_bytes(struct.pack("<I",len(header)) + header + audio)
 (out/"LICENSE.txt").write_text("Chaskiboom Chess Tutor, DanielTDFdev. Grabaciones sintetizadas y codificadas en MP3 con Piper, voz argentina Daniela de larcanio. Datos OpenSLR 61 (Google y colaboradores). CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/\n"+base+"MODEL_CARD\n"+Path("MODEL_CARD").read_text())
 print(f"::notice::Listas {len(index)} frases en {len(audio)} bytes")
