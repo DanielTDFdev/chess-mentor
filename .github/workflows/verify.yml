@@ -43,7 +43,12 @@ jobs:
               await ar.locator('.show-me').click()
               await ar.locator('body[data-ar=yes]').waitFor()
               assert.match(await ar.locator('body').getAttribute('data-focus'),/Fijate en tu/)
-              assert.ok(await ar.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('daniela-v5.bin'))))
+              assert.ok(await ar.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('daniela-v6.bin'))))
+              const digest=await ar.locator('.daniela audio').evaluate(async a=>{
+                const bytes=await (await fetch(a.src)).arrayBuffer()
+                return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('')
+              })
+              assert.equal(digest,'0409c37078193207e09fcd3447aac6310b7f9bba73726f1cc809957a9f619cd0')
               await ar.close()
               const alex=await b.newPage({...devices[device]})
               await alex.addInitScript(()=>{
@@ -61,7 +66,7 @@ jobs:
                 }
               })
               await alex.goto('https://danieltdfdev.github.io/chess-mentor/')
-              assert.equal(await alex.locator(".wordmark .version").innerText(),"v0.6.2")
+              assert.equal(await alex.locator(".wordmark .version").innerText(),"v0.6.3")
               await alex.getByLabel('Configuración').click()
               await alex.locator('.alex audio').evaluate(async a=>{await a.play();a.pause()})
               await alex.getByText(/Usar a Alex/).click()
@@ -146,7 +151,7 @@ jobs:
                 }
               }
               assert.match(await p.locator('.wordmark').innerText(),/Chaskiboom/)
-              assert.equal(await p.locator('.wordmark small').innerText(),'Chess Tutor v0.6.2')
+              assert.equal(await p.locator('.wordmark small').innerText(),'Chess Tutor v0.6.3')
               const next=p.getByRole('button',{name:'Continuar',exact:true})
               await next.waitFor()
               await p.reload()
