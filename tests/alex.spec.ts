@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-test("la muestra no carga el modelo y la activación es reversible", async ({
+test("la muestra no carga el modelo y un fallo conserva la voz anterior", async ({
   page,
 }) => {
   let loads = 0;
@@ -13,7 +13,16 @@ test("la muestra no carga el modelo y la activación es reversible", async ({
     "./engine/alex.wav",
   );
   expect(loads).toBe(0);
-  await page.route("**/alex-worker.js", (route) => route.abort());
+  // A cached worker bypasses request interception when the PWA is active.
+  await page.evaluate(() => {
+    window.Worker = class extends Worker {
+      constructor(url: string | URL, options?: WorkerOptions) {
+        if (String(url).endsWith("alex-worker.js"))
+          throw new Error("Worker no disponible");
+        super(url, options);
+      }
+    };
+  });
   await page.getByText(/Usar a Alex/).click();
   await expect(page.locator(".alex small")).toContainText("No se pudo");
   expect(
