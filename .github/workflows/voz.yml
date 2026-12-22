@@ -1,8 +1,8 @@
 name: Grabar frases del tutor con Piper
 on:
   push:
-    branches: [feat/daniela-profe]
-    paths: ['.github/workflows/voz.yml', 'scripts/record.py', 'scripts/argentina.mjs']
+    branches: [fix/diccion-daniela]
+    paths: ['.github/workflows/voz.yml', 'scripts/record.py', 'scripts/pronunciation.py', 'scripts/argentina.mjs']
 permissions:
   contents: read
 jobs:
@@ -15,7 +15,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: audio/daniela-v1
+          ref: audio/daniela-v2
           path: original
           sparse-checkout: engine/argentina
           persist-credentials: false
@@ -54,4 +54,4 @@ jobs:
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           git add engine/argentina
           git commit -m "Grabar frases completas con Daniela bajo CC BY-SA 4.0"
-          git push origin HEAD:refs/heads/audio/daniela-v2
+          git push origin HEAD:refs/heads/audio/daniela-v3
