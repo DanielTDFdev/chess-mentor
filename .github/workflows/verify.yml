@@ -122,7 +122,7 @@ jobs:
                 }
               }
               assert.match(await p.locator('.wordmark').innerText(),/Chaskiboom/)
-              assert.equal(await p.locator('.wordmark small').innerText(),'Chess Tutor')
+              assert.equal(await p.locator('.wordmark small').innerText(),'Chess Tutor v0.5.1')
               const next=p.getByRole('button',{name:'Continuar',exact:true})
               await next.waitFor()
               await p.reload()
