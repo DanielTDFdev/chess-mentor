@@ -22,6 +22,11 @@ function closeWorker() {
   worker?.terminate();
   worker = undefined;
 }
+// A preview never plays audio or changes the active phrase.
+export function prepareNext(text?: string) {
+  if (worker && text && !recent.has(text))
+    worker.postMessage({ text, preview: true });
+}
 export function synthesize(
   text: string,
   ready: (samples: Float32Array<ArrayBuffer>) => void,
@@ -54,7 +59,7 @@ export function synthesize(
     engine.onerror = error;
     engine.onmessage = ({ data }) => {
       if (stopped || id !== current) return;
-      if (data.error) return error();
+      if (data.error && (!data.id || data.id === id)) return error();
       if (data.progress) return progress?.(data.progress);
       if (data.id !== id) return;
       clearTimeout(timeout);

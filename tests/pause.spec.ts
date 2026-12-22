@@ -11,7 +11,7 @@ test("Aprender espera con la explicación y las flechas aun al recargar", async 
 }) => {
   await page.goto("./");
   await expect(page.locator(".wordmark")).toContainText("Chaskiboom");
-  await expect(page.locator(".wordmark small")).toHaveText("Chess Tutor");
+  await expect(page.locator(".wordmark small")).toContainText("Chess Tutor");
   await expect(next(page)).toHaveCount(0);
   await openPawn(page);
   await expect(next(page)).toBeVisible({ timeout: 15000 });

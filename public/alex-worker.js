@@ -9,7 +9,22 @@ async function read(name) {
   if (!response.ok) throw Error(name);
   return response.arrayBuffer();
 }
+async function readPhrases() {
+  const buf = await read("frases-051.bin");
+  const start = new DataView(buf).getUint32(64, true);
+  const entries = JSON.parse(
+    new TextDecoder().decode(new Uint8Array(buf, 68, start - 68)),
+  );
+  const phrases = new Map();
+  let offset = start;
+  for (const [text, length] of entries) {
+    phrases.set(text, new Int16Array(buf, offset, length));
+    offset += length * 2;
+  }
+  return phrases;
+}
 async function load() {
+  const common = readPhrases().catch(() => new Map());
   const style = new Float32Array(await read("alex.bin"));
   const weights = new Uint8Array(92361116); // Kokoro 1.0 Q8
   let offset = 0;
@@ -23,8 +38,9 @@ async function load() {
     weights.subarray(0, offset),
     { executionProviders: ["wasm"] },
   );
-  return { session, style };
+  return { session, style, common: await common };
 }
+let prepared;
 let pending;
 let busy = false;
 let model;
@@ -35,16 +51,33 @@ self.onmessage = async ({ data }) => {
   try {
     model ??= await load();
     while (pending) {
-      const { id, text } = pending;
+      const { id, text, preview } = pending;
       pending = undefined;
       if (!text) {
         postMessage({ id });
         continue;
       }
-      const { session, style } = model;
-      const output = await session.run(feeds(ort, text, self.lexicon, style));
-      const samples = output[session.outputNames[0]].data;
-      postMessage({ id, samples }, [samples.buffer]);
+      const { session, style, common } = model;
+      if (preview && (common.has(text) || prepared?.text === text)) continue;
+      let samples;
+      if (common.has(text))
+        samples = Float32Array.from(common.get(text), (s) => s / 32767);
+      else if (prepared?.text === text) {
+        samples = prepared.samples;
+        prepared = undefined;
+      } else {
+        try {
+          const output = await session.run(
+            feeds(ort, text, self.lexicon, style),
+          );
+          samples = output[session.outputNames[0]].data;
+        } catch (e) {
+          if (!preview) postMessage({ id, error: String(e) });
+          continue;
+        }
+      }
+      if (preview) prepared = { text, samples };
+      else postMessage({ id, samples }, [samples.buffer]);
     }
   } catch (e) {
     postMessage({ error: String(e) });

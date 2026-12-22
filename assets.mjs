@@ -56,3 +56,4 @@ writeFileSync(
     "Copyright (c) Microsoft Corporation. All rights reserved.",
   ),
 );
+await import("./common-voice.mjs");

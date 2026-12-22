@@ -1,4 +1,4 @@
-import { selected, synthesize } from "./alex";
+import { prepareNext, selected, synthesize } from "./alex";
 import { unlock } from "./storage";
 
 let worker: Worker | undefined;
@@ -7,7 +7,12 @@ let useLocal = false;
 
 // Each phrase owns its audio and timers. A late event must never advance a
 // cancelled demonstration or read the next move over a new one.
-export function narrate(text: string, done: () => void, failed: () => void) {
+export function narrate(
+  text: string,
+  done: () => void,
+  failed: () => void,
+  next?: string,
+) {
   let stopped = false;
   let local = false;
   let speech: SpeechSynthesisUtterance | undefined;
@@ -118,6 +123,7 @@ export function narrate(text: string, done: () => void, failed: () => void) {
             source.connect(context.destination);
             source.onended = () => finish(true);
             source.start();
+            prepareNext(next);
             limit(audio.duration * 1000 + 2000, () => finish(false));
           } catch {
             void fallback();

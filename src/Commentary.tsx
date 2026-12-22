@@ -165,6 +165,7 @@ export function Narrator({
           onSpeak();
           onVoiceError(true);
         },
+        queue[position + 1]?.text,
       );
     }
     if (queue.length) speak(0);

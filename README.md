@@ -31,7 +31,7 @@ El selector cambia el modo sin reiniciar la partida. Se recuerda la última elec
 
 ## Voz local de Alex
 
-En Configuración podés escuchar cinco segundos de muestra antes de activar la voz masculina en español. El navegador descarga unos 105 MB al elegirla y puede guardar los archivos para reutilizarlos. Kokoro genera las frases en un trabajador web local, sin enviar partidas ni texto. La voz usa voseo y ajustes de pronunciación rioplatense, sin garantía de acento argentino. Puede tardar varios segundos por frase. Si la síntesis falla se usa meSpeak. Para desactivarla elegí **Volver a la voz anterior**.
+En Configuración podés escuchar cinco segundos de muestra antes de activar la voz masculina en español. El navegador descarga unos 111 MB al elegirla y puede guardar los archivos para reutilizarlos. Kokoro genera las frases en un trabajador web local, sin enviar partidas ni texto. La voz usa voseo y ajustes de pronunciación rioplatense, sin garantía de acento argentino. Las frases frecuentes están preparadas de antemano. Las nuevas se empiezan a generar durante la frase anterior y pueden tardar varios segundos. Si la síntesis falla se usa meSpeak. Para desactivarla elegí **Volver a la voz anterior**.
 
 La compilación prepara las seis partes de Kokoro Q8, verifica su suma SHA-256, crea un diccionario desde los textos de la app con eSpeak NG y genera la muestra. Los pesos y ONNX Runtime quedan fuera de la precarga de la aplicación.
 

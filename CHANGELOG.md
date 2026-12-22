@@ -2,6 +2,8 @@
 
 ## 0.5.1
 
+- Alex reutiliza 60 frases de uso frecuente y empieza a preparar la frase siguiente mientras se escucha la actual.
+
 - La cabecera y Configuración muestran la versión del paquete. Si se activa una actualización en segundo plano, podés recargar la app con un botón sin interrumpir la partida automáticamente.
 
 ## 0.5.0

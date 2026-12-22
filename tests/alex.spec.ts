@@ -65,3 +65,28 @@ test("Alex genera audio en el dispositivo y se puede desactivar", async ({
     "no",
   );
 });
+test("Alex enlaza las frases del avance del peón sin esperar dos segundos", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await page.addInitScript(() => {
+    localStorage.setItem("mentor:1:alex", "yes");
+    let last = 0;
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      if (this.buffer?.sampleRate === 24000) {
+        const now = this.context.currentTime;
+        if (last) document.body.dataset.gap = String(Math.max(0, now - last));
+        last = now + this.buffer.duration;
+      }
+      return start.apply(this, args);
+    };
+  });
+  await page.goto("./");
+  await page.locator("[data-square=e2]").click();
+  await page.locator("[data-square=e4]").click();
+  await page.locator("body[data-gap]").waitFor({ timeout: 40000 });
+  expect(
+    Number(await page.locator("body").getAttribute("data-gap")),
+  ).toBeLessThan(2);
+});
