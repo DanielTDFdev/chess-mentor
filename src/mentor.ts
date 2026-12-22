@@ -10,7 +10,7 @@ import { names, san, risks } from "./chess.ts";
 import type { Analysis } from "./engine.ts";
 
 export const modes = {
-  Aprender: "Te explico cada jugada. El rival espera a que toques Continuar.",
+  Aprender: "Te explico cada jugada. Tu oponente espera a que toques Continuar.",
   Practicar: "Te aviso solo si una jugada puede costarte mucho.",
   Jugar: "Jugás sin ayuda. Cuando termine la partida, la revisamos juntos.",
 };
@@ -45,8 +45,8 @@ export function annotate(m: Move, color: Color) {
       text: castle
         ? own
           ? "Enrocaste."
-          : "El rival enrocó."
-        : (own ? "Moviste " : "El rival movió ") + piece(m.piece) + ".",
+          : "Tu oponente enrocó."
+        : (own ? "Moviste " : "Tu oponente movió ") + piece(m.piece) + ".",
       arrow: movement,
     },
   ];
@@ -81,10 +81,10 @@ export function annotate(m: Move, color: Color) {
       .moves({ verbose: true })
       .some((r) => r.captured && r.to === m.to);
     add(
-      (own ? "Capturaste " : "El rival capturó ") +
+      (own ? "Capturaste " : "Tu oponente capturó ") +
         (m.isEnPassant() ? "al paso " : "") +
         (own
-          ? piece(m.captured).replace(/^el /, "al ") + " del rival"
+          ? piece(m.captured).replace(/^el /, "al ") + " de tu oponente"
           : "tu " + names[m.captured]) +
         "." +
         (canTake && !after.inCheck()
@@ -106,10 +106,10 @@ export function annotate(m: Move, color: Color) {
           ? "Esta otra pieza también ataca al rey."
           : after.isCheckmate()
             ? own
-              ? "¡Buena esa! Es jaque mate. El rival ya no puede salvar a su rey."
+              ? "¡Buena esa! Es jaque mate. Tu oponente ya no puede salvar a su rey."
               : "Es jaque mate. ¿Repasamos cómo llegó hasta tu rey?"
             : own
-              ? "¡Jaque! Ahora le toca al rival sacar a su rey del apuro."
+              ? "¡Jaque! Ahora le toca a tu oponente sacar a su rey del apuro."
               : "Ojo, tu rey está en jaque. ¿Cómo lo sacarías de ahí?",
         route(from, king.square, "attack"),
       );
@@ -126,7 +126,7 @@ export function annotate(m: Move, color: Color) {
     add(
       own
         ? "Listo, tu rey ya salió del jaque."
-        : "Así el rival sale del jaque.",
+        : "Así tu oponente sale del jaque.",
     );
   if (castle || phrases.length > 2) return finish();
   const seen = controls(after, m.to, m.color);
@@ -154,10 +154,10 @@ export function annotate(m: Move, color: Color) {
       !i && !own && m.piece === "n"
         ? "Ojo con ese caballo. Desde ahí ataca tu " + names[target] + "."
         : !i && own && target === "q"
-          ? "¿A quién estás atacando? ¡A la dama del rival!"
+          ? "¿A quién estás atacando? ¡A la dama de tu oponente!"
           : (i ? "También ataca " : "Desde acá ataca ") +
             (own
-              ? piece(target).replace(/^el /, "al ") + " del rival"
+              ? piece(target).replace(/^el /, "al ") + " de tu oponente"
               : "tu " + names[target]) +
             ".",
       attack(to),
@@ -207,7 +207,7 @@ export function annotate(m: Move, color: Color) {
         : center.includes(m.to)
           ? "Ocupa el centro. ¿Ves esta casilla? También la cubre."
           : own
-            ? "Desde acá cubre una casilla del centro. Si el rival entra ahí, queda bajo ataque."
+            ? "Desde acá cubre una casilla del centro. Si tu oponente entra ahí, queda bajo ataque."
             : "Ahora cubre esta parte del centro. Ojo si llevás una pieza ahí.",
       cover(to),
     );
@@ -297,18 +297,18 @@ export function caution(m: Move, base: Analysis, next: Analysis, mode: Mode) {
   const reply = g.moves({ verbose: true }).find((r) => r.lan === next.best);
   if (!reply) return "";
   if (reply.san.includes("#"))
-    return "El rival podría darte jaque mate en la próxima jugada. ¿Cómo podrías proteger a tu rey?";
+    return "Tu oponente podría darte jaque mate en la próxima jugada. ¿Cómo podrías proteger a tu rey?";
   if (mode === "Aprender") {
     if (reply.captured)
       return (
-        "Ojo, el rival podría capturar tu " +
+        "Ojo, tu oponente podría capturar tu " +
         names[reply.captured] +
         " con su " +
         names[reply.piece] +
         ". ¿Hay otra forma de jugar?"
       );
     return (
-      "El rival podría mover su " +
+      "Tu oponente podría mover su " +
       names[reply.piece] +
       ". " +
       annotate(reply, m.color).text
@@ -321,7 +321,7 @@ export function caution(m: Move, base: Analysis, next: Analysis, mode: Mode) {
       names[risk.type] +
       " de " +
       risk.square +
-      " quedaría sin defensa. El rival podría capturar desde " +
+      " quedaría sin defensa. Tu oponente podría capturar desde " +
       reply.from +
       ". ¿Podés evitar esa captura?"
     );

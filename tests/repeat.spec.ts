@@ -106,7 +106,7 @@ test("cada comentario repite solo la explicación elegida con su posición", asy
 }) => {
   await loadGame(page, ["e2e4", "d7d5"]);
   await page.locator(".opponent .repeat-voice").click();
-  await checkPhrase(page, /El rival movió el peón/, "d7", "d5");
+  await checkPhrase(page, /Tu oponente movió el peón/, "d7", "d5");
   await nextPhrase(page);
   await checkPhrase(page, /ataca tu peón/, "d5", "e4");
   await page.locator(".own .repeat-voice").click();

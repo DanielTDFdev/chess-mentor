@@ -68,7 +68,7 @@ export function interpretation(
   if (!options.length)
     return {
       error:
-        "No encuentro esa captura entre las jugadas legales. Tocá la pieza rival para ver adónde puede ir.",
+        "No encuentro esa captura entre las jugadas legales. Tocá la pieza de tu oponente para ver adónde puede ir.",
     };
   return {
     error:
@@ -83,7 +83,7 @@ export function observation(game: Chess) {
   if (ending) return ending;
   if (!reply.captured)
     return (
-      "El rival puede mover " +
+      "Tu oponente puede mover " +
       article(reply.piece) +
       " así." +
       (game.inCheck() ? " Tu rey queda en jaque." : "")

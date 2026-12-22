@@ -77,7 +77,7 @@ export function useDiscussion(
       game: proposal,
       text:
         message ||
-        "Ahora te toca jugar por el rival. ¿Qué harías vos? Mové una pieza o preguntame por una captura.",
+        "Ahora te toca jugar por tu oponente. ¿Qué harías vos? Mové una pieza o preguntame por una captura.",
     };
     if (challenge) {
       const reply = challenge.history({ verbose: true }).at(-1)!;

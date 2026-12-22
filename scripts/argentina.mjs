@@ -9,16 +9,16 @@ for (const name of pieces) {
   const piece = (female ? "la " : "el ") + name;
   const target = (female ? "la " : "al ") + name;
   add(
-    "El rival podría mover su " + name + " acá.",
-    "El rival puede mover " + piece + " así.",
+    "Tu oponente podría mover su " + name + " acá.",
+    "Tu oponente puede mover " + piece + " así.",
     "Por ahora no podés mover tu " + name + ". Probá con otra pieza.",
     "No podés capturar su " + name + " de inmediato.",
   );
   if (name === "rey") continue;
   add(
     "Ojo con ese caballo. Desde ahí ataca tu " + name + ".",
-    "Capturaste " + target + " del rival.",
-    "El rival capturó tu " + name + ".",
+    "Capturaste " + target + " de tu oponente.",
+    "Tu oponente capturó tu " + name + ".",
     "Así le da una mano a " +
       (female ? "esta " : "este ") +
       name +
@@ -32,7 +32,7 @@ for (const name of pieces) {
     "Por ahora, diste tu " + name + " por un peón.",
   );
   for (const verb of ["Desde acá ataca ", "También ataca "])
-    add(verb + target + " del rival.", verb + "tu " + name + ".");
+    add(verb + target + " de tu oponente.", verb + "tu " + name + ".");
   if (["torre", "alfil", "dama"].includes(name)) {
     add(
       "Fijate cómo le abre paso " + (female ? "a " + piece : target) + ".",
@@ -43,7 +43,7 @@ for (const name of pieces) {
     add(
       "Sí, su " + other + " puede capturar tu " + name + ".",
       "Ojo, su " + other + " podría capturar tu " + name + ".",
-      "El rival podría capturar tu " + name + " con su " + other + ".",
+      "Tu oponente podría capturar tu " + name + " con su " + other + ".",
     );
     if (["alfil", "torre", "dama"].includes(other))
       add(

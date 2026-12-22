@@ -69,7 +69,7 @@ export function risks(g: Chess, color: Color) {
 export function reason(m: Move) {
   const after = new Chess(m.after);
   if (after.isCheckmate())
-    return "Así das mate. El rival no puede salvar a su rey.";
+    return "Así das mate. Tu oponente no puede salvar a su rey.";
   if (m.isKingsideCastle() || m.isQueensideCastle())
     return "Así alejás al rey del centro y sacás la torre del rincón.";
   if (m.promotion) return "Convertís tu peón en " + names[m.promotion] + ".";
@@ -79,11 +79,11 @@ export function reason(m: Move) {
       names[m.captured] +
       "." +
       (after.moves({ verbose: true }).some((r) => r.captured && r.to === m.to)
-        ? " El rival también podría capturar la pieza que movés."
+        ? " Tu oponente también podría capturar la pieza que movés."
         : "")
     );
   if (after.inCheck())
-    return "Así ponés en jaque al rey rival y lo obligás a defenderse.";
+    return "Así ponés en jaque al rey de tu oponente y lo obligás a defenderse.";
   const before = new Chess(m.before);
   if (before.inCheck()) return "Así salís del jaque.";
   if (
@@ -125,7 +125,7 @@ export function reason(m: Move) {
   const protectedPiece = seen.find((p) => p?.type !== "k");
   if (protectedPiece)
     return "Así protegés tu " + names[protectedPiece.type] + ".";
-  return "Fijate qué cambia cuando el rival responde.";
+  return "Fijate qué cambia cuando tu oponente responde.";
 }
 export const lessons = [
   {

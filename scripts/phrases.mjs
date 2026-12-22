@@ -10,7 +10,7 @@ for (const name of Object.values(names)) {
   for (const sentence of [
     "Fijate en tu " + name + ".",
     "Moviste " + piece + ".",
-    "El rival movió " + piece + ".",
+    "Tu oponente movió " + piece + ".",
     "Una opción es mover tu " + name + " acá.",
   ])
     texts.add(sentence);

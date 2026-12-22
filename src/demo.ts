@@ -20,21 +20,21 @@ function suggestion(moves: string[], best: string) {
 
 function replyText(move: Move) {
   if (move.isKingsideCastle() || move.isQueensideCastle())
-    return "El rival podría enrocar para alejar a su rey del centro.";
+    return "Tu oponente podría enrocar para alejar a su rey del centro.";
   if (move.promotion)
     return (
-      "El rival podría convertir su peón en " + names[move.promotion] + "."
+      "Tu oponente podría convertir su peón en " + names[move.promotion] + "."
     );
   if (move.captured)
     return (
-      "El rival podría capturar tu " +
+      "Tu oponente podría capturar tu " +
       names[move.captured] +
       " con su " +
       names[move.piece] +
       (move.san.includes("+") ? " y darte jaque." : ".")
     );
   const effect = annotate(move, move.color === "w" ? "b" : "w").phrases[1];
-  const start = "El rival podría mover su " + names[move.piece] + " acá.";
+  const start = "Tu oponente podría mover su " + names[move.piece] + " acá.";
   if (effect?.arrow?.kind === "cover" && effect.arrow.from === move.to) {
     if (effect.text.includes("centro"))
       return start + " Así también pelea por el centro.";
@@ -77,7 +77,7 @@ export async function demonstrate(
         ending ||
         "Yo movería acá. " +
           reason(move).replace(
-            " El rival también podría capturar la pieza que movés.",
+            " Tu oponente también podría capturar la pieza que movés.",
             "",
           ) +
           warning,

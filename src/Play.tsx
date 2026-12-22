@@ -235,7 +235,7 @@ export function Play({
       names[target.type] +
       ". " +
       (target.attack
-        ? "El rival ataca esa pieza con su " +
+        ? "Tu oponente ataca esa pieza con su " +
           names[shown.get(target.attack)!.type] +
           ". "
         : "") +

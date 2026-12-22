@@ -57,6 +57,6 @@ for i, line in enumerate(json.loads(Path("phrases.json").read_text())):
     if i % 50 == 0:
         print(f"::notice::Grabadas {i+1} frases")
 header = json.dumps(index,ensure_ascii=False).encode()
-(out/"daniela-v7.bin").write_bytes(struct.pack("<I",len(header)) + header + audio)
+(out/"daniela-v8.bin").write_bytes(struct.pack("<I",len(header)) + header + audio)
 (out/"LICENSE.txt").write_text("Chaskiboom Chess Tutor, DanielTDFdev. Grabaciones sintetizadas y codificadas en MP3 con Piper, voz argentina Daniela de larcanio. Datos OpenSLR 61 (Google y colaboradores). CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/\n"+base+"MODEL_CARD\n"+Path("MODEL_CARD").read_text())
 print(f"::notice::Listas {len(index)} frases en {len(audio)} bytes")
