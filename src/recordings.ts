@@ -4,10 +4,14 @@ type Library = {
   index: Record<string, [number, number]>;
 };
 let bank: Promise<Library> | undefined;
-let enabled = false;
+let enabled = true;
 const key = "mentor:1:daniela";
 try {
-  enabled = localStorage.getItem(key) === "yes";
+  const saved = localStorage.getItem(key);
+  enabled =
+    saved === null
+      ? localStorage.getItem("mentor:1:alex") !== "yes"
+      : saved === "yes";
 } catch {}
 export const hasDaniela = () => enabled;
 export function chooseDaniela(active: boolean) {
@@ -18,7 +22,7 @@ export function chooseDaniela(active: boolean) {
   } catch {}
 }
 export function downloadRecordings(signal?: AbortSignal) {
-  return (bank ??= fetch("./engine/argentina/daniela-v1.bin", { signal })
+  return (bank ??= fetch("./engine/argentina/daniela-v2.bin", { signal })
     .then(async (response) => {
       if (!response.ok) throw Error("Audio no disponible");
       const data = await response.arrayBuffer();

@@ -66,6 +66,7 @@ test("la voz sigue primero la jugada propia y después la respuesta", async ({
   page,
 }) => {
   await page.addInitScript(() => {
+    localStorage.setItem("mentor:1:daniela", "no");
     let current: SpeechSynthesisUtterance;
     Object.defineProperty(window, "speechSynthesis", {
       value: {

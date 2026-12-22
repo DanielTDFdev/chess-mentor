@@ -1,6 +1,6 @@
 # Chaskiboom Chess Tutor
 
-Tutor de ajedrez en castellano argentino. La v0.6.0 permite practicar contra Stockfish, ver una demostración y resolver cuatro lecciones. Funciona en el navegador sin cuentas, claves ni servidor de aplicación.
+Tutor de ajedrez en castellano argentino. La v0.6.1 permite practicar contra Stockfish, ver una demostración y resolver cuatro lecciones. Funciona en el navegador sin cuentas, claves ni servidor de aplicación.
 
 La versión que estás usando aparece junto a Chess Tutor y en Configuración. Cuando el navegador activa una actualización con la app abierta, tocá **Actualizar** para cargarla cuando quieras.
 
@@ -31,9 +31,9 @@ El selector cambia el modo sin reiniciar la partida. Se recuerda la última elec
 
 ## Voz argentina de Daniela
 
-En Configuración podés reproducir la muestra y elegir **Usar a Daniela gratis**. La aplicación guarda tu elección y busca cada explicación entre 308 grabaciones. Si el texto es nuevo, intenta unir oraciones completas. Si alguna falta, usa tu voz anterior para esa explicación. **Volver a la voz anterior** restaura tu elección previa. En Aprender se mantienen las flechas, el resaltado y el silencio si lo activaste.
+Daniela es la voz predeterminada de Aprender. Se respetan las preferencias de quienes ya eligieron a Alex, desactivaron a Daniela o silenciaron el audio. En Configuración podés escuchar la muestra y cambiar de voz. La aplicación guarda tu elección y busca cada explicación entre 317 grabaciones. Si el texto es nuevo, intenta unir oraciones completas. Si alguna falta, usa tu voz anterior para esa explicación. Al dar mate, al recibir una amenaza de caballo o al encontrar una respuesta más fuerte, el comentario explica qué cambió en esa posición. En Aprender se mantienen las flechas, el resaltado y el silencio si lo activaste.
 
-Las grabaciones se generan con Piper y la voz es_AR-daniela-high de larcanio. Se distribuyen bajo CC BY-SA 4.0 con atribuciones en los créditos. Las frases son textos del tutor y se generan sin datos de partidas personales. La rama de recursos audio/daniela-v1 contiene los MP3 y la licencia en engine/argentina. Para desarrollar localmente, copiá esa carpeta a public/engine/argentina antes de compilar. El flujo de pruebas obtiene los archivos automáticamente.
+Las grabaciones se generan con Piper y la voz es_AR-daniela-high de larcanio. Se distribuyen bajo CC BY-SA 4.0 con atribuciones en los créditos. Las frases son textos del tutor y se generan sin datos de partidas personales. La rama de recursos audio/daniela-v2 contiene los MP3 y la licencia en engine/argentina. Para desarrollar localmente, copiá esa carpeta a public/engine/argentina antes de compilar. El flujo de pruebas obtiene los archivos automáticamente.
 
 ## Voz local de Alex
 

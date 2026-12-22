@@ -13,6 +13,7 @@ async function loadGame(page: Page, moves: string[], voice = true) {
           date: 1,
         }),
       );
+      localStorage.setItem("mentor:1:daniela", "no");
       localStorage.setItem("mentor:1:guides", "false");
       const queue: string[] = [];
       let current: SpeechSynthesisUtterance | undefined;

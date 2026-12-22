@@ -5,7 +5,7 @@ test("Daniela reproduce una grabación y permite recuperar la voz anterior", asy
   test.setTimeout(60000);
   let pack = false;
   page.on("request", (req) => {
-    if (req.url().endsWith("daniela-v1.bin")) pack = true;
+    if (req.url().endsWith("daniela-v2.bin")) pack = true;
   });
   await page.addInitScript(() => {
     localStorage.setItem("mentor:1:alex", "yes");
@@ -45,4 +45,17 @@ test("Daniela reproduce una grabación y permite recuperar la voz anterior", asy
   await page.getByLabel("Configuración").click();
   await page.locator(".daniela button").click();
   await expect(page.locator(".alex small")).toContainText("Alex está activo");
+});
+test("Daniela viene activa y recuerda si se elige la voz del dispositivo", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await page.getByLabel("Configuración").click();
+  await expect(page.locator(".daniela small")).toContainText(
+    "Daniela está activa",
+  );
+  await page.getByText("Usar la voz del dispositivo").click();
+  await page.reload();
+  await page.getByLabel("Configuración").click();
+  await expect(page.getByText("Usar a Daniela gratis")).toBeVisible();
 });

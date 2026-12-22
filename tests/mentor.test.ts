@@ -60,3 +60,18 @@ test("Aprender explica ambos lados sin códigos de casillas ni notación", () =>
     }
   }
 });
+test("Daniela reconoce el mate solo para quien lo da y señala el blanco del caballo", () => {
+  const mate = moves(["f3", "e5", "g4", "Qh4#"]).at(-1)!;
+  assert.match(describe(mate, "b").text, /¡Buena esa!/);
+  assert.doesNotMatch(describe(mate, "w").text, /¡Buena esa!/);
+  const knight = moves(["e4", "Nf6"]).at(-1)!;
+  const warning = describe(knight, "w").phrases.find((p) =>
+    p.text.includes("Ojo con ese caballo"),
+  );
+  assert.match(warning!.text, /ataca tu peón/);
+  assert.equal(warning!.arrow?.from, "f6");
+  assert.equal(warning!.arrow?.to, "e4");
+  assert.doesNotMatch(describe(knight, "b").text, /Ojo con ese caballo/);
+  const safe = moves(["e4", "Nc6"]).at(-1)!;
+  assert.doesNotMatch(describe(safe, "w").text, /Ojo con ese caballo/);
+});

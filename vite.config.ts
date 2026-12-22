@@ -23,9 +23,9 @@ export default defineConfig({
         globIgnores: ["**/engine/alex-v1/**", "**/node_modules/**"],
         runtimeCaching: [
           {
-            urlPattern: /\/engine\/argentina\/daniela-v1\.bin$/,
+            urlPattern: /\/engine\/argentina\/daniela-v2\.bin$/,
             handler: "CacheFirst",
-            options: { cacheName: "chaskiboom-daniela-v1" },
+            options: { cacheName: "chaskiboom-daniela-v2" },
           },
           {
             urlPattern: /\/engine\/alex-v1\//,

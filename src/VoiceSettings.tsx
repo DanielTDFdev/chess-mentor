@@ -52,6 +52,7 @@ export function VoiceSettings() {
   );
   function choose() {
     preview.current?.pause();
+    sample.current?.pause();
     report(false);
     if (active) {
       selectAlex(false);
@@ -68,6 +69,8 @@ export function VoiceSettings() {
     stop.current = synthesize(
       "",
       () => {
+        chooseDaniela(false);
+        setArgentine(false);
         selectAlex(true);
         setActive(true);
         update(undefined);
@@ -98,7 +101,9 @@ export function VoiceSettings() {
           onClick={toggleDaniela}
         >
           {argentine
-            ? "Volver a la voz anterior"
+            ? active
+              ? "Volver a Alex"
+              : "Usar la voz del dispositivo"
             : loading
               ? "Cancelar descarga"
               : "Usar a Daniela gratis"}
@@ -109,11 +114,11 @@ export function VoiceSettings() {
             : loading
               ? "Cargando las grabaciones…"
               : argentine
-                ? "Daniela está activa en Aprender. Si falta una frase, se usa tu voz anterior."
-                : "Descarga de 5,5 MB. Si falta una frase, se usa tu voz actual."}
+                ? "Daniela está activa en Aprender. Si falta una grabación, se usa la voz de respaldo."
+                : "Descarga de unos 6 MB. Si falta una frase, se usa tu voz actual."}
         </small>
       </section>
-      {!argentine && (
+      {(!argentine || !active) && (
         <section className="alex">
           <strong>Voz del profe · Alex</strong>
           <p>

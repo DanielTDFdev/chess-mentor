@@ -1,9 +1,9 @@
 # Hoja de ruta
 
-| Área | Estado v0.6.0 | Pendiente |
+| Área | Estado v0.6.1 | Pendiente |
 | --- | --- | --- |
 | Actualizaciones | Versión visible en la cabecera y aviso para recargar | Verificar en dispositivos físicos |
-| Voz | Daniela con grabaciones argentinas y Alex opcional con IA local, muestra, frases frecuentes preparadas y respaldo | Medir pausas en dispositivos físicos |
+| Voz | Daniela por defecto con comentarios según la jugada y Alex opcional con IA local, muestra, frases frecuentes preparadas y respaldo | Medir pausas en dispositivos físicos |
 | Partida asistida | Disponible con tres dificultades, modos Aprender, Practicar y Jugar, demostración automática en el tablero, pausa para estudiar la jugada, promoción, historial y deshacer | Ajustar dificultad con sesiones de principiantes |
 | Debate | Botón destacado para probar respuestas rivales en el tablero, preguntas de captura y comparación local con Stockfish | Ampliar las preguntas a planes y defensas |
 | Tutor | Explicación en lenguaje cotidiano de ambos bandos con flechas, voz con respaldo local y una flecha y texto resaltado por frase y repetición por jugada, avisos antes de mover y revisión final | Explicar variantes, sacrificios y errores recurrentes |

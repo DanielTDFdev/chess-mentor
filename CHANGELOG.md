@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## 0.6.1
+
+- Daniela es la voz predeterminada. Las preferencias explícitas se conservan. Hay 26 grabaciones nuevas para señalar amenazas, reconocer un mate y proponer alternativas con un tono más cercano.
+
 ## 0.6.0
 
 - Daniela permite probar frases completas en español de Argentina. La muestra se puede escuchar antes de activar las grabaciones. La voz anterior cubre los textos que faltan y se puede recuperar en Configuración.
