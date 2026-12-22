@@ -1,6 +1,6 @@
 # Chaskiboom Chess Tutor
 
-Tutor de ajedrez en castellano argentino. La v0.4.0 permite practicar contra Stockfish, ver una demostración y resolver cuatro lecciones. Funciona en el navegador sin cuentas, claves ni servidor de aplicación.
+Tutor de ajedrez en castellano argentino. La v0.4.1 permite practicar contra Stockfish, ver una demostración y resolver cuatro lecciones. Funciona en el navegador sin cuentas, claves ni servidor de aplicación.
 
 ## Ejecución
 
@@ -21,7 +21,7 @@ Abrí la dirección que imprime Vite o entrá a [Chaskiboom Chess Tutor](https:/
 
 En tu turno, tocá **¿Qué harías vos?**. El profesor señala la pieza, muestra su jugada y una respuesta posible del rival en el mismo tablero. Después vuelve a la posición original sin guardar los movimientos del ejemplo. Podés cortar la demostración con **Volver a la partida** o la tecla Escape. Salvo que lo silencies, el profesor acompaña cada paso con una explicación.
 
-En Aprender, cuando veas la jugada propuesta, tocá **¿Y si el rival juega otra cosa?**. Mové una pieza rival o escribí una pregunta de captura como «¿Y si la reina se come al alfil?». El reconocimiento por reglas se limita a capturas. Si hay varias opciones, elegí en el tablero. Stockfish compara las respuestas a profundidad 13. Una diferencia de 0,8 peones distingue las variantes. Si encuentra otra jugada inicial y estima una mejora de al menos un peón frente a tu variante, ofrece revisar la sugerencia. Son estimaciones. Todo se analiza en el dispositivo.
+En Aprender, desde que el tutor señala la pieza y hasta que juegues, tocá el botón destacado **¿Y si el rival juega otra cosa?**. Mové una pieza rival o escribí una pregunta de captura como «¿Y si la reina se come al alfil?». El reconocimiento por reglas se limita a capturas. Si hay varias opciones, elegí en el tablero. Stockfish compara las respuestas a profundidad 13. Una diferencia de 0,8 peones distingue las variantes. Si encuentra otra jugada inicial y estima una mejora de al menos un peón frente a tu variante, ofrece revisar la sugerencia. Son estimaciones. Todo se analiza en el dispositivo.
 
 En **Aprender**, las flechas verdes muestran tu movimiento o el ejemplo propuesto y las violetas muestran el del rival. El rojo indica ataque y el azul muestra control, defensa o líneas que se abren. En la demostración, el naranja indica la jugada sugerida. Usá **Ver flechas** junto a un comentario para repasar la posición exacta. El botón **Flechas** guarda la visibilidad de las explicaciones automáticas. Al activar **Escuchar** se resalta la jugada que se está leyendo.
 

@@ -28,6 +28,11 @@ test("una sola ayuda muestra la secuencia en el tablero y restaura la partida", 
   await expect(page.locator("[data-demo=focus] .selected .piece")).toBeVisible({
     timeout: 15000,
   });
+  const discuss = page.getByRole("button", {
+    name: "¿Y si el rival juega otra cosa?",
+  });
+  await expect(discuss).toBeInViewport({ ratio: 0.99 });
+  await expect(discuss).toHaveClass(/primary/);
   await expect(page.locator("[data-demo=move] .guide-solution")).toBeVisible({
     timeout: 10000,
   });
@@ -41,6 +46,10 @@ test("una sola ayuda muestra la secuencia en el tablero y restaura la partida", 
   await expect(help(page)).toBeVisible({ timeout: 13000 });
   expect(await position(page)).toEqual(initial);
   expect(await saved()).toBe(before);
+  await expect(discuss).toBeInViewport({ ratio: 0.99 });
+  await page.locator("[data-square=e2]").click();
+  await discuss.click();
+  await expect(page.locator("[data-demo=choose]")).toBeVisible();
   await expect(page.locator(".row button")).toHaveCount(0);
 });
 test("se puede interrumpir y jugar sin agregar movimientos del ejemplo", async ({

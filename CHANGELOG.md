@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## 0.4.1
+
+- La opción para probar otra respuesta se veía como texto suelto. Ahora aparece como botón principal desde el inicio del ejemplo y sigue disponible al seleccionar una pieza.
+
 ## 0.4.0
 
 - En Aprender podés discutir la jugada del tutor sobre el tablero. El tutor advierte si la pieza queda expuesta, comprueba capturas y compara tu variante con la suya sin cambiar la partida.

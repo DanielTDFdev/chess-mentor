@@ -28,8 +28,7 @@ export function useDemo(
     available &&
     !debating &&
     frames.length === 3 &&
-    frames[0].game.fen() === analysis?.fen &&
-    (!running || index > 0);
+    frames[0].game.fen() === analysis?.fen;
   function discuss() {
     run(false);
     discussion.reset();

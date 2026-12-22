@@ -200,19 +200,29 @@ export function Play({
   const board = scene?.game ?? preview ?? shown;
   const demoBox = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!demo.active && !preview) return;
+    if (!demo.active && !preview && !(quiet && demo.canDiscuss)) return;
     const frame = boardFrame.current;
     const info = demoBox.current;
     if (!frame || !info) return;
     const top = frame.getBoundingClientRect().top;
-    const bottom = info.getBoundingClientRect().bottom;
+    const bottom = Math.max(
+      info.getBoundingClientRect().bottom,
+      info.parentElement?.querySelector(".demo-line")?.getBoundingClientRect()
+        .bottom ?? 0,
+    );
     if (
       top < 0 ||
       bottom > innerHeight ||
       (innerWidth > 840 && frame.getBoundingClientRect().bottom > innerHeight)
     )
       window.scrollBy({ top: top - 12 });
-  }, [demo.active, demo.debating, scene?.stage, preview?.fen()]);
+  }, [
+    demo.active,
+    demo.debating,
+    demo.canDiscuss,
+    scene?.stage,
+    preview?.fen(),
+  ]);
   const showNotes = !!end || learn;
   const recent = history.slice(
     Math.max(0, index - (live && last?.color !== color ? 2 : 1)),
@@ -538,8 +548,27 @@ export function Play({
                   </div>
                 ) : (
                   <>
+                    {demo.canDiscuss && (
+                      <button
+                        className="primary discuss"
+                        onClick={() => {
+                          unlock();
+                          setRepeat(undefined);
+                          choose(undefined);
+                          resetSelection((n) => n + 1);
+                          silence(true);
+                          demo.discuss();
+                        }}
+                      >
+                        ¿Y si el rival juega otra cosa?
+                      </button>
+                    )}
                     <button
-                      className="primary show-me"
+                      className={
+                        demo.canDiscuss
+                          ? "show-me secondary"
+                          : "primary show-me"
+                      }
                       onClick={() => {
                         if (demo.active) {
                           demo.stop();
@@ -565,17 +594,6 @@ export function Play({
                         </>
                       )}
                     </button>
-                    {demo.canDiscuss && (demo.active || quiet) && (
-                      <button
-                        className="discuss"
-                        onClick={() => {
-                          unlock();
-                          demo.discuss();
-                        }}
-                      >
-                        ¿Y si el rival juega otra cosa?
-                      </button>
-                    )}
                     {demo.failed && (
                       <p role="status">
                         No pude mostrar el ejemplo. Podés volver a intentarlo.

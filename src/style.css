@@ -1144,7 +1144,7 @@ main > details {
   .layout:has([data-demo]) {
     gap: 6px;
   }
-  .mentor:has(.demo-line) {
+  .mentor:has(.demo-line):not(:has(.discuss)) {
     display: flex;
     flex-direction: column-reverse;
   }
@@ -1163,8 +1163,12 @@ main > details {
   padding: 10px 12px;
   font-size: 14px;
 }
+.show-me.secondary {
+  border: 1px solid var(--line);
+}
 .discuss {
-  margin-top: 8px;
+  margin-bottom: 8px;
+  min-height: 46px;
   width: 100%;
 }
 .discussion {
