@@ -110,6 +110,25 @@ label {
   font-weight: 700;
   letter-spacing: 1.5px;
 }
+.wordmark .version {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  letter-spacing: normal;
+  margin-left: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.update-ready {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--tint);
+  font-size: 14px;
+}
+.update-ready button {
+  color: var(--accent);
+  text-decoration: underline;
+}
 .continue-turn {
   width: 100%;
   margin: 8px 0 16px;

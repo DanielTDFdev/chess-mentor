@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## 0.5.1
+
+- La cabecera y Configuración muestran la versión del paquete. Si se activa una actualización en segundo plano, podés recargar la app con un botón sin interrumpir la partida automáticamente.
+
 ## 0.5.0
 
 - Alex lee las explicaciones con Kokoro local. Podés escuchar la muestra antes de activar la descarga. Las últimas 16 frases se reutilizan para agilizar la repetición.

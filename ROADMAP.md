@@ -1,7 +1,8 @@
 # Hoja de ruta
 
-| Área | Estado v0.5.0 | Pendiente |
+| Área | Estado v0.5.1 | Pendiente |
 | --- | --- | --- |
+| Actualizaciones | Versión visible en la cabecera y aviso para recargar | Verificar en dispositivos físicos |
 | Voz | Alex opcional con IA local, muestra y respaldo | Reducir la latencia en celulares |
 | Partida asistida | Disponible con tres dificultades, modos Aprender, Practicar y Jugar, demostración automática en el tablero, pausa para estudiar la jugada, promoción, historial y deshacer | Ajustar dificultad con sesiones de principiantes |
 | Debate | Botón destacado para probar respuestas rivales en el tablero, preguntas de captura y comparación local con Stockfish | Ampliar las preguntas a planes y defensas |

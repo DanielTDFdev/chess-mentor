@@ -1,7 +1,7 @@
 import { VoiceSettings } from "./VoiceSettings";
 import { modeOf, modeNames, modes, type Mode } from "./mentor";
 import { createRoot } from "react-dom/client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ChessKnight,
   GraduationCap,
@@ -18,7 +18,23 @@ import { Academy } from "./Academy";
 import { levels } from "./engine";
 import { lessons, replay, result, side, san } from "./chess";
 import { initial, useSaved, unlock, type Match } from "./storage";
+import { version } from "../package.json";
+
 function App() {
+  const [updateReady, setUpdateReady] = useState(false);
+  useEffect(() => {
+    const service = navigator.serviceWorker;
+    if (!service) return;
+    // The first installation claims this page too. Only announce replacements.
+    let current = service.controller;
+    function changed() {
+      if (current && service.controller && service.controller !== current)
+        setUpdateReady(true);
+      current = service.controller;
+    }
+    service.addEventListener("controllerchange", changed);
+    return () => service.removeEventListener("controllerchange", changed);
+  }, []);
   const [match, save] = useSaved("game", initial),
     [archive, store] = useSaved<Match[]>("archive", []),
     [done, finish] = useSaved<number[]>("done", []);
@@ -39,7 +55,10 @@ function App() {
           <strong>
             <img src="./icon.svg" alt="" />
             <span className="wordmark">
-              Chaskiboom<small>Chess Tutor</small>
+              Chaskiboom
+              <small>
+                Chess Tutor <span className="version">v{version}</span>
+              </small>
             </span>
           </strong>
           <nav>
@@ -75,6 +94,12 @@ function App() {
           </div>
         </div>
       </header>
+      {updateReady && (
+        <div role="status" className="update-ready">
+          Hay una versión nueva.
+          <button onClick={() => window.location.reload()}>Actualizar</button>
+        </div>
+      )}
       <main>
         <div className="storage">
           No se pudo guardar el progreso en este dispositivo.
@@ -167,7 +192,7 @@ function App() {
                 />
               </label>
               <VoiceSettings />
-              <p>Chaskiboom Chess Tutor · v0.5.0</p>
+              <p>Chaskiboom Chess Tutor · v{version}</p>
               <p>
                 <a href="./credits.html" target="_blank" rel="noreferrer">
                   Licencias y código de Stockfish
