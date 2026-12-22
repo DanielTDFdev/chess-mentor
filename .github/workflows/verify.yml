@@ -30,6 +30,7 @@ jobs:
                   const a=this.buffer
                   if(this.context.state==='running' && a.sampleRate===this.context.sampleRate && a.duration>0.3 && a.getChannelData(0).some(v=>v>0.03)){
                     document.body.dataset.ar='yes'
+                    document.body.dataset.focus ??= document.querySelector('.demo-line')?.innerText || ''
                   }
                   return start.apply(this,args)
                 }
@@ -41,7 +42,8 @@ jobs:
               await ar.getByLabel('Cerrar').click()
               await ar.locator('.show-me').click()
               await ar.locator('body[data-ar=yes]').waitFor()
-              assert.ok(await ar.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('daniela-v2.bin'))))
+              assert.match(await ar.locator('body').getAttribute('data-focus'),/Fijate en tu/)
+              assert.ok(await ar.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('daniela-v5.bin'))))
               await ar.close()
               const alex=await b.newPage({...devices[device]})
               await alex.addInitScript(()=>{
@@ -59,7 +61,7 @@ jobs:
                 }
               })
               await alex.goto('https://danieltdfdev.github.io/chess-mentor/')
-              assert.equal(await alex.locator(".wordmark .version").innerText(),"v0.6.1")
+              assert.equal(await alex.locator(".wordmark .version").innerText(),"v0.6.2")
               await alex.getByLabel('Configuración').click()
               await alex.locator('.alex audio').evaluate(async a=>{await a.play();a.pause()})
               await alex.getByText(/Usar a Alex/).click()
@@ -144,7 +146,7 @@ jobs:
                 }
               }
               assert.match(await p.locator('.wordmark').innerText(),/Chaskiboom/)
-              assert.equal(await p.locator('.wordmark small').innerText(),'Chess Tutor v0.6.1')
+              assert.equal(await p.locator('.wordmark small').innerText(),'Chess Tutor v0.6.2')
               const next=p.getByRole('button',{name:'Continuar',exact:true})
               await next.waitFor()
               await p.reload()
