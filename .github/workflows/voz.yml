@@ -1,27 +1,51 @@
-name: Verificar fuentes de la voz argentina
+name: Grabar frases del tutor con Piper
 on:
   push:
     branches: [feat/voz-argentina]
-    paths: ['.github/workflows/voz.yml']
+    paths: ['.github/workflows/voz.yml', 'scripts/record.py', 'scripts/argentina.mjs']
 permissions:
   contents: read
 jobs:
-  fuentes:
+  render:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 24
     steps:
-      - name: Verificar disponibilidad y licencia de los modelos argentinos de Piper
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: npm ci --ignore-scripts && node scripts/argentina.mjs > phrases.json
+      - run: python -m pip install piper-tts==1.3.0 lameenc==1.8.1
+      - run: |
+          set -o pipefail
+          python -u scripts/record.py 2>&1 | tee build.log || { echo "::error::$(tail -3 build.log | tr '\n' ' ')"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: daniela
+          path: clips/
+          retention-days: 1
+  audio:
+    needs: render
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+      - uses: actions/download-artifact@v4
+        with:
+          name: daniela
+          path: engine/argentina/
+      - name: Guardar solo las grabaciones en la rama de recursos
         run: |
-          python - <<'PY'
-          import urllib.request as u, json, hashlib
-          base='https://huggingface.co/rhasspy/piper-voices/resolve/main/'
-          def get(url):
-            return u.urlopen(url, timeout=30).read()
-          voices=json.loads(get(base+'voices.json'))
-          for name,voice in voices.items():
-            if name.startswith('es_AR'):
-              path=next(f for f in voice['files'] if f.endswith('.onnx'))
-              card=get(base+path.rsplit('/',1)[0]+'/MODEL_CARD')
-              print('::notice::',path,hashlib.sha256(card).hexdigest(),card.decode().replace('\n',' ')[:1700])
-              print('::notice::',str(voice['files'])[:700])
-          PY
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add engine/argentina
+          git commit -m "Grabar frases completas con Daniela bajo CC BY-SA 4.0"
+          git push origin HEAD:refs/heads/audio/daniela-v1
