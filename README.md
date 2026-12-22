@@ -1,6 +1,6 @@
 # Chaskiboom Chess Tutor
 
-Tutor de ajedrez en castellano argentino. La v0.5.1 permite practicar contra Stockfish, ver una demostración y resolver cuatro lecciones. Funciona en el navegador sin cuentas, claves ni servidor de aplicación.
+Tutor de ajedrez en castellano argentino. La v0.6.0 permite practicar contra Stockfish, ver una demostración y resolver cuatro lecciones. Funciona en el navegador sin cuentas, claves ni servidor de aplicación.
 
 La versión que estás usando aparece junto a Chess Tutor y en Configuración. Cuando el navegador activa una actualización con la app abierta, tocá **Actualizar** para cargarla cuando quieras.
 
@@ -28,6 +28,12 @@ En Aprender, desde que el tutor señala la pieza y hasta que juegues, tocá el b
 En **Aprender**, las flechas verdes muestran tu movimiento o el ejemplo propuesto y las violetas muestran el del rival. El rojo indica ataque y el azul muestra control, defensa o líneas que se abren. En la demostración, el naranja indica la jugada sugerida. Usá **Ver flechas** junto a un comentario para repasar la posición exacta. El botón **Flechas** guarda la visibilidad de las explicaciones automáticas. Al activar **Escuchar** se resalta la jugada que se está leyendo.
 
 El selector cambia el modo sin reiniciar la partida. Se recuerda la última elección en este navegador. En Aprender podés tocar una jugada del historial para releerla. Elegí **Volver a la partida** para continuar. La barra de evaluación usa el punto de vista de las blancas.
+
+## Voz argentina de Daniela
+
+En Configuración podés reproducir la muestra y elegir **Usar a Daniela gratis**. La aplicación guarda tu elección y busca cada explicación entre 308 grabaciones. Si el texto es nuevo, intenta unir oraciones completas. Si alguna falta, usa tu voz anterior para esa explicación. **Volver a la voz anterior** restaura tu elección previa. En Aprender se mantienen las flechas, el resaltado y el silencio si lo activaste.
+
+Las grabaciones se generan con Piper y la voz es_AR-daniela-high de larcanio. Se distribuyen bajo CC BY-SA 4.0 con atribuciones en los créditos. Las frases son textos del tutor y se generan sin datos de partidas personales. La rama de recursos audio/daniela-v1 contiene los MP3 y la licencia en engine/argentina. Para desarrollar localmente, copiá esa carpeta a public/engine/argentina antes de compilar. El flujo de pruebas obtiene los archivos automáticamente.
 
 ## Voz local de Alex
 

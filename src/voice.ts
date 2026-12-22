@@ -1,3 +1,4 @@
+import { hasDaniela, recording } from "./recordings";
 import { prepareNext, selected, synthesize } from "./alex";
 import { unlock } from "./storage";
 
@@ -107,32 +108,61 @@ export function narrate(
       void fallback();
     }
   }
-  if (selected()) {
-    const context = unlock();
-    if (context)
-      cancelAlex = synthesize(
-        text,
-        (samples) => {
-          if (stopped) return;
-          try {
-            if (context.state !== "running") return fallback();
-            const audio = context.createBuffer(1, samples.length, 24000);
-            audio.copyToChannel(samples, 0);
-            source = context.createBufferSource();
-            source.buffer = audio;
-            source.connect(context.destination);
-            source.onended = () => finish(true);
-            source.start();
-            prepareNext(next);
-            limit(audio.duration * 1000 + 2000, () => finish(false));
-          } catch {
-            void fallback();
-          }
-        },
-        () => void fallback(),
-      );
-    else void fallback();
-  } else standard();
+  function previous() {
+    if (stopped) return;
+    if (selected()) {
+      const context = unlock();
+      if (context)
+        cancelAlex = synthesize(
+          text,
+          (samples) => {
+            if (stopped) return;
+            try {
+              if (context.state !== "running") return fallback();
+              const audio = context.createBuffer(1, samples.length, 24000);
+              audio.copyToChannel(samples, 0);
+              source = context.createBufferSource();
+              source.buffer = audio;
+              source.connect(context.destination);
+              source.onended = () => finish(true);
+              source.start();
+              prepareNext(next);
+              limit(audio.duration * 1000 + 2000, () => finish(false));
+            } catch {
+              void fallback();
+            }
+          },
+          () => void fallback(),
+        );
+      else void fallback();
+    } else standard();
+  }
+  const context = hasDaniela() ? unlock() : undefined;
+  if (context) {
+    let expired = false;
+    limit(9000, () => {
+      expired = true;
+      previous();
+    });
+    recording(text, context)
+      .then((audio) => {
+        if (stopped || expired) return;
+        clearTimeout(timer);
+        if (!audio || context.state !== "running") return previous();
+        source = context.createBufferSource();
+        source.buffer = audio;
+        source.connect(context.destination);
+        source.onended = () => finish(true);
+        source.start();
+        limit(audio.duration * 1000 + 2000, () => finish(false));
+      })
+      .catch(() => {
+        if (!expired && !stopped) {
+          clearTimeout(timer);
+          previous();
+        }
+      });
+  } else previous();
   return () => {
     if (stopped) return;
     cancelAlex?.();

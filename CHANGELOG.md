@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## 0.6.0
+
+- Daniela permite probar frases completas en español de Argentina. La muestra se puede escuchar antes de activar las grabaciones. La voz anterior cubre los textos que faltan y se puede recuperar en Configuración.
+
 ## 0.5.1
 
 - Alex reutiliza más de 60 frases de uso frecuente y empieza a preparar la frase siguiente mientras se escucha la actual.

@@ -7,6 +7,7 @@ const types = {
   ".js": "text/javascript",
   ".mjs": "text/javascript",
   ".wav": "audio/wav",
+  ".mp3": "audio/mpeg",
   ".wasm": "application/wasm",
   ".svg": "image/svg+xml",
   ".webmanifest": "application/manifest+json",

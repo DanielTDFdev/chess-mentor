@@ -19,9 +19,14 @@ export default defineConfig({
         })),
       },
       workbox: {
-        globPatterns: ["**/*.{js,mjs,wav,css,html,svg,png,woff2,wasm,txt}"],
+        globPatterns: ["**/*.{js,mjs,wav,mp3,css,html,svg,png,woff2,wasm,txt}"],
         globIgnores: ["**/engine/alex-v1/**", "**/node_modules/**"],
         runtimeCaching: [
+          {
+            urlPattern: /\/engine\/argentina\/daniela-v1\.bin$/,
+            handler: "CacheFirst",
+            options: { cacheName: "chaskiboom-daniela-v1" },
+          },
           {
             urlPattern: /\/engine\/alex-v1\//,
             handler: "CacheFirst",
