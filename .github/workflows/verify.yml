@@ -25,14 +25,21 @@ jobs:
             for(const device of ['Desktop Chrome','Pixel 5']){
               const alex=await b.newPage({...devices[device]})
               await alex.addInitScript(()=>{
+                let last=0;window.gaps=[]
                 const start=AudioBufferSourceNode.prototype.start
                 AudioBufferSourceNode.prototype.start=function(...args){
                   const a=this.buffer
-                  if(this.context.state==='running' && a.sampleRate===24000 && a.duration>0.3 && a.getChannelData(0).some(v=>v>0.03))document.body.dataset.alex='yes'
+                  if(this.context.state==='running' && a.sampleRate===24000 && a.duration>0.3 && a.getChannelData(0).some(v=>v>0.03)){
+                    document.body.dataset.alex='yes'
+                    const data=a.getChannelData(0), now=this.context.currentTime
+                    if(last)window.gaps.push(now+data.findIndex(x=>Math.abs(x)>.02)/24000-last)
+                    last=now+data.findLastIndex(x=>Math.abs(x)>.02)/24000
+                  }
                   return start.apply(this,args)
                 }
               })
               await alex.goto('https://danieltdfdev.github.io/chess-mentor/')
+              assert.equal(await alex.locator(".wordmark .version").innerText(),"v0.5.1")
               await alex.getByLabel('Configuración').click()
               await alex.locator('.alex audio').evaluate(async a=>{await a.play();a.pause()})
               await alex.getByText(/Usar a Alex/).click()
@@ -40,6 +47,10 @@ jobs:
               await alex.getByLabel('Cerrar').click()
               await alex.locator('.show-me').click()
               await alex.locator('body[data-alex=yes]').waitFor()
+              await alex.waitForFunction(()=>window.gaps.length>=2)
+              const pauses=await alex.evaluate(()=>window.gaps)
+              console.log(device,pauses)
+              assert.ok(pauses.every(gap=>gap<2))
               await alex.close()
               const audio=await b.newPage({...devices[device]})
               await audio.addInitScript(()=>{
