@@ -5,9 +5,13 @@ from pronunciation import for_daniela, speech_input
 class Pronunciation(unittest.TestCase):
     def test_chess_terms(self):
         line = "ˌenrokˈaste, la tˈore atˈaka al peˈon ðel riβˈal."
-        self.assertEqual(for_daniela(line), "ˌenrrokˈaste, la tˈorre atˈaka al pˌe ˈon ðel rriβˈal.")
-        self.assertEqual(for_daniela("peˈones tˈores riβˈales peˈom"), "pˌe ˈones tˈorres rriβˈales pˌe ˈom")
+        self.assertEqual(for_daniela(line), "ˌenrrokˈaste, la tˈorre atˈaka al pˌeˈon ðel rriβˈal.")
+        self.assertEqual(for_daniela("peˈones tˈores riβˈales peˈom"), "pˌeˈones tˈorres rriβˈales pˌeˈom")
         self.assertEqual(for_daniela("ˌenrokˈo ˌenrokˈaɾ"), "ˌenrrokˈo ˌenrrokˈaɾ")
+
+    def test_tu_peon(self):
+        self.assertEqual(speech_input("Fijate en tu peón.", ["fixˈate en tu peˈon."]),
+                         ["[[fixˈate en tu pˌeˈon.]]"])
 
     def test_strong_r(self):
         self.assertEqual(speech_input("El rey se alejó.", ["el rˈei se alexˈo."]),
