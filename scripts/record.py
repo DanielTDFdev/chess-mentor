@@ -1,7 +1,7 @@
 """Render whole tutor utterances with Piper. Publish the audio, never the model."""
 import hashlib
 import json
-from pronunciation import speech_input
+from pronunciation import speech_input, TRILL
 from pathlib import Path
 import struct
 import urllib.request
@@ -39,14 +39,14 @@ def record(line):
 
 out = Path("clips")
 out.mkdir(exist_ok=True)
-(out/"daniela.mp3").write_bytes(record("Enrocaste y ahora tu torre ataca al peón del rival."))
-prior = Path("original/engine/argentina/daniela-v4.bin").read_bytes()
+(out/"daniela.mp3").write_bytes(record("El rey se va a un costado y la torre se mueve hacia el centro."))
+prior = Path("original/engine/argentina/daniela-v5.bin").read_bytes()
 offset = struct.unpack("<I",prior[:4])[0] + 4
 previous = json.loads(prior[4:offset])
 index = {}
 audio = bytearray()
 for i, line in enumerate(json.loads(Path("phrases.json").read_text())):
-    if line in previous:
+    if line in previous and not TRILL.search(line):
         start, size = previous[line]
         clip = prior[offset+start:offset+start+size]
     else:
@@ -56,6 +56,6 @@ for i, line in enumerate(json.loads(Path("phrases.json").read_text())):
     if i % 50 == 0:
         print(f"::notice::Grabadas {i+1} frases")
 header = json.dumps(index,ensure_ascii=False).encode()
-(out/"daniela-v5.bin").write_bytes(struct.pack("<I",len(header)) + header + audio)
+(out/"daniela-v6.bin").write_bytes(struct.pack("<I",len(header)) + header + audio)
 (out/"LICENSE.txt").write_text("Chaskiboom Chess Tutor, DanielTDFdev. Grabaciones sintetizadas y codificadas en MP3 con Piper, voz argentina Daniela de larcanio. Datos OpenSLR 61 (Google y colaboradores). CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/\n"+base+"MODEL_CARD\n"+Path("MODEL_CARD").read_text())
 print(f"::notice::Listas {len(index)} frases en {len(audio)} bytes")

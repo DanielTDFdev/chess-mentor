@@ -9,10 +9,16 @@ class Pronunciation(unittest.TestCase):
         self.assertEqual(for_daniela("peˈones tˈores riβˈales peˈom"), "pˌe ˈones tˈorres rriβˈales pˌe ˈom")
         self.assertEqual(for_daniela("ˌenrokˈo ˌenrokˈaɾ"), "ˌenrrokˈo ˌenrrokˈaɾ")
 
+    def test_strong_r(self):
+        self.assertEqual(speech_input("El rey se alejó.", ["el rˈei se alexˈo."]),
+                         ["[[el rrˈei se alexˈo.]]"])
+        self.assertEqual(for_daniela("respˈwesta pˈaɾa rˈei tˈorre"),
+                         "rrespˈwesta pˈaɾa rrˈei tˈorre")
+
     def test_preserve_sentence_boundaries(self):
         self.assertEqual(speech_input("Enrocaste. Mirá.", ["ˌenrokˈaste.", "miɾˈa."]),
                          ["[[ˌenrrokˈaste.]]", "[[miɾˈa.]]"])
-        self.assertEqual(speech_input("Mirá tu rey.", []), ["Mirá tu rey."])
+        self.assertEqual(speech_input("Mirá tu alfil.", []), ["Mirá tu alfil."])
         with self.assertRaises(ValueError):
             speech_input("El rival.", ["el diβˈal."])
 
