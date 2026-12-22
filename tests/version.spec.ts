@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
-import { version } from "../package.json";
+import pkg from "../package.json" with { type: "json" };
+const { version } = pkg;
 test("la versión cargada se ve junto al logo y en Configuración", async ({
   page,
 }) => {
