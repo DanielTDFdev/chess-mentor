@@ -1,3 +1,4 @@
+import { flushSync } from "react-dom";
 import { narrate } from "./voice";
 import type { Color, Move } from "chess.js";
 import { describe, type Phrase, type Arrow } from "./mentor";
@@ -153,7 +154,11 @@ export function Narrator({
         }));
     function speak(position: number) {
       const { text, index, arrow, phrase } = queue[position];
-      onSpeak({ index, arrow, phrase });
+      const highlight = () => onSpeak({ index, arrow, phrase });
+      // The first phrase runs in a layout effect. Later cached clips can
+      // start before WebKit commits the new arrow and highlighted text.
+      if (position === 0) highlight();
+      else flushSync(highlight);
       onVoiceError(false);
       cancel = narrate(
         text,

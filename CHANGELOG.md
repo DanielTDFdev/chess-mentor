@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## 0.6.3
+
+- En WebKit, la flecha y el resaltado se actualizan antes de reproducir la frase siguiente, incluso si el audio ya está en memoria.
+
 ## 0.6.2
 
 - Se regrabaron las frases de Daniela con «rival», «torre», «peón» y las formas de «enrocar». Se simplificaron la indicación de la pieza y la explicación del enroque para evitar confusiones al escucharlas.
