@@ -1,6 +1,6 @@
 # Hoja de ruta
 
-| Área | Estado v0.6.3 | Pendiente |
+| Área | Estado v0.6.4 | Pendiente |
 | --- | --- | --- |
 | Actualizaciones | Versión visible en la cabecera y aviso para recargar | Verificar en dispositivos físicos |
 | Voz | Daniela por defecto con comentarios según la jugada y Alex opcional con IA local, muestra, frases frecuentes preparadas y respaldo | Validar la pronunciación de las grabaciones con oyentes argentinos |
