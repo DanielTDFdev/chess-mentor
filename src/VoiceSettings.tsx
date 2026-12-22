@@ -58,7 +58,7 @@ export function VoiceSettings() {
           ? "Volver a la voz anterior"
           : step !== undefined
             ? "Cancelar"
-            : "Usar a Alex gratis · 111 MB"}
+            : "Usar a Alex gratis · 113 MB"}
       </button>
       <small role="status">
         {error

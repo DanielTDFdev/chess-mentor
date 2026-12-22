@@ -1,4 +1,3 @@
-import { selected as usingAlex } from "./alex";
 import { useDiscussion } from "./useDiscussion";
 import { narrate } from "./voice";
 import { useState, useEffect, type RefObject } from "react";
@@ -109,9 +108,9 @@ export function useDemo(
         onVoiceError(failed);
         timer = window.setTimeout(
           advance,
-          usingAlex() && !failed
-            ? 160
-            : Math.max(280, delay - (performance.now() - started)),
+          failed
+            ? Math.max(280, delay - (performance.now() - started))
+            : Math.max(160, 1000 - (performance.now() - started)),
         );
       }
       cancel = narrate(

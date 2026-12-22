@@ -25,6 +25,9 @@ for (const [history, lines] of [
     [],
     [
       "e4 e5",
+      "e4 d5",
+      "d4 Nf6",
+      "e4 c5",
       "d4 d5",
       "Nf3 Nf6",
       "c4 e5",
