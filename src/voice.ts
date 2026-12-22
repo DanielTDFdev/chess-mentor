@@ -1,3 +1,4 @@
+import { selected, synthesize } from "./alex";
 import { unlock } from "./storage";
 
 let worker: Worker | undefined;
@@ -61,40 +62,74 @@ export function narrate(text: string, done: () => void, failed: () => void) {
       finish(false);
     }
   }
-  try {
-    const synth = window.speechSynthesis;
-    if (!useLocal && synth && typeof SpeechSynthesisUtterance !== "undefined") {
-      const voices = synth.getVoices?.() ?? [];
-      const spanish = voices.filter((v) => /^es([-_]|$)/i.test(v.lang));
-      const choice =
-        spanish.find((v) => /^es[-_]AR$/i.test(v.lang)) ??
-        spanish.find((v) => v.localService) ??
-        spanish[0];
-      if (voices.length && !choice) void fallback();
-      else {
-        speech = new SpeechSynthesisUtterance(text);
-        if (choice) speech.voice = choice;
-        speech.lang = choice?.lang ?? "es-AR";
-        speech.rate = 0.96;
-        speech.volume = 1;
-        speech.onend = () => {
-          if (!local) finish(true);
-        };
-        speech.onerror = () => void fallback();
-        speech.onstart = () => {
-          if (!stopped && !local)
-            limit(Math.max(9000, text.length * 170), () => void fallback());
-        };
-        if (synth.paused) synth.resume();
-        limit(2200, () => void fallback());
-        synth.speak(speech);
-      }
-    } else void fallback();
-  } catch {
-    void fallback();
+  let cancelAlex: (() => void) | undefined;
+  function standard() {
+    if (stopped) return;
+    try {
+      const synth = window.speechSynthesis;
+      if (
+        !useLocal &&
+        synth &&
+        typeof SpeechSynthesisUtterance !== "undefined"
+      ) {
+        const voices = synth.getVoices?.() ?? [];
+        const spanish = voices.filter((v) => /^es([-_]|$)/i.test(v.lang));
+        const choice =
+          spanish.find((v) => /^es[-_]AR$/i.test(v.lang)) ??
+          spanish.find((v) => v.localService) ??
+          spanish[0];
+        if (voices.length && !choice) void fallback();
+        else {
+          speech = new SpeechSynthesisUtterance(text);
+          if (choice) speech.voice = choice;
+          speech.lang = choice?.lang ?? "es-AR";
+          speech.rate = 0.96;
+          speech.volume = 1;
+          speech.onend = () => {
+            if (!local) finish(true);
+          };
+          speech.onerror = () => void fallback();
+          speech.onstart = () => {
+            if (!stopped && !local)
+              limit(Math.max(9000, text.length * 170), () => void fallback());
+          };
+          if (synth.paused) synth.resume();
+          limit(2200, () => void fallback());
+          synth.speak(speech);
+        }
+      } else void fallback();
+    } catch {
+      void fallback();
+    }
   }
+  if (selected()) {
+    const context = unlock();
+    if (context)
+      cancelAlex = synthesize(
+        text,
+        (samples) => {
+          if (stopped) return;
+          try {
+            if (context.state !== "running") return fallback();
+            const audio = context.createBuffer(1, samples.length, 24000);
+            audio.copyToChannel(samples, 0);
+            source = context.createBufferSource();
+            source.buffer = audio;
+            source.connect(context.destination);
+            source.onended = () => finish(true);
+            source.start();
+            limit(audio.duration * 1000 + 2000, () => finish(false));
+          } catch {
+            void fallback();
+          }
+        },
+        () => void fallback(),
+      );
+    else void fallback();
+  } else standard();
   return () => {
     if (stopped) return;
+    cancelAlex?.();
     stopped = true;
     clearTimeout(timer);
     if (speech && !local) window.speechSynthesis.cancel();

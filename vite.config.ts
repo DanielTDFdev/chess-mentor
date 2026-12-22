@@ -19,7 +19,15 @@ export default defineConfig({
         })),
       },
       workbox: {
-        globPatterns: ["**/*.{js,css,html,svg,png,woff2,wasm,txt}"],
+        globPatterns: ["**/*.{js,mjs,wav,css,html,svg,png,woff2,wasm,txt}"],
+        globIgnores: ["**/engine/alex-v1/**", "**/node_modules/**"],
+        runtimeCaching: [
+          {
+            urlPattern: /\/engine\/alex-v1\//,
+            handler: "CacheFirst",
+            options: { cacheName: "chaskiboom-alex-v1" },
+          },
+        ],
         maximumFileSizeToCacheInBytes: 9000000,
       },
     }),

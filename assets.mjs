@@ -48,3 +48,11 @@ self.onmessage=({data:{text,id}})=>{
 };
 `,
 );
+await import("./neural.mjs");
+writeFileSync(
+  "public/licenses/onnx.txt",
+  readFileSync("LICENSE", "utf8").replace(
+    /^Copyright.*$/m,
+    "Copyright (c) Microsoft Corporation. All rights reserved.",
+  ),
+);

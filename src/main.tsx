@@ -1,3 +1,4 @@
+import { VoiceSettings } from "./VoiceSettings";
 import { modeOf, modeNames, modes, type Mode } from "./mentor";
 import { createRoot } from "react-dom/client";
 import { useState } from "react";
@@ -165,7 +166,8 @@ function App() {
                   onChange={() => sound(!audio)}
                 />
               </label>
-              <p>Chaskiboom Chess Tutor · v0.4.1</p>
+              <VoiceSettings />
+              <p>Chaskiboom Chess Tutor · v0.5.0</p>
               <p>
                 <a href="./credits.html" target="_blank" rel="noreferrer">
                   Licencias y código de Stockfish

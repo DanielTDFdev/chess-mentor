@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## 0.5.0
+
+- Alex lee las explicaciones con Kokoro local. Podés escuchar la muestra antes de activar la descarga. Las últimas 16 frases se reutilizan para agilizar la repetición.
+
 ## 0.4.1
 
 - La opción para probar otra respuesta se veía como texto suelto. Ahora aparece como botón principal desde el inicio del ejemplo y sigue disponible al seleccionar una pieza.
