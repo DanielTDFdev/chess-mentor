@@ -22,7 +22,7 @@ export function chooseDaniela(active: boolean) {
   } catch {}
 }
 export function downloadRecordings(signal?: AbortSignal) {
-  return (bank ??= fetch("./engine/argentina/daniela-v2.bin", { signal })
+  return (bank ??= fetch("./engine/argentina/daniela-v5.bin", { signal })
     .then(async (response) => {
       if (!response.ok) throw Error("Audio no disponible");
       const data = await response.arrayBuffer();
@@ -32,7 +32,7 @@ export function downloadRecordings(signal?: AbortSignal) {
       );
       const offset = 4 + length;
       if (
-        !index["Mirá tu peón."] ||
+        !index["Fijate en tu peón."] ||
         !Object.values<[number, number]>(index).every(
           ([start, size]) =>
             start >= 0 && size > 0 && offset + start + size <= data.byteLength,

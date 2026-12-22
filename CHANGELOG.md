@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## 0.6.2
+
+- Se regrabaron las frases de Daniela con «rival», «torre», «peón» y las formas de «enrocar». Se simplificaron la indicación de la pieza y la explicación del enroque para evitar confusiones al escucharlas.
+
 ## 0.6.1
 
 - Daniela es la voz predeterminada. Las preferencias explícitas se conservan. Hay 26 grabaciones nuevas para señalar amenazas, reconocer un mate y proponer alternativas con un tono más cercano.

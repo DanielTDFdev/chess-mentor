@@ -8,7 +8,7 @@ export const texts = new Set([
 for (const name of Object.values(names)) {
   const piece = (["dama", "torre"].includes(name) ? "la " : "el ") + name;
   for (const sentence of [
-    "Mirá tu " + name + ".",
+    "Fijate en tu " + name + ".",
     "Moviste " + piece + ".",
     "El rival movió " + piece + ".",
     "Una opción es mover tu " + name + " acá.",

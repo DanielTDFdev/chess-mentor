@@ -65,7 +65,7 @@ for (const file of ["mentor", "discussion", "useDiscussion", "demo", "chess"]) {
 }
 add(
   "¿Y si probamos algo distinto?",
-  "Mirá esto.",
+  "Fijate en esta jugada.",
   "Yo movería acá.",
   "Así también pelea por el centro.",
   "Ganás espacio en el centro.",
@@ -74,7 +74,7 @@ add(
   "Ojo, también te pueden comer la pieza que acabás de mover.",
   "Podés capturar la pieza que acaba de mover.",
   "Desde ahí jugaría así.",
-  "¿Y si probamos algo distinto? Mirá esto.",
+  "¿Y si probamos algo distinto? Fijate en esta jugada.",
   "La posición volvió a quedar como estaba. Jugá la que vos elijas.",
 );
 console.log(JSON.stringify([...phrases]));

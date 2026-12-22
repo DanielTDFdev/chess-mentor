@@ -179,7 +179,9 @@ test("la voz acompaña al ejemplo y se corta al volver", async ({ page }) => {
   await expect(page.locator("[data-demo=focus]")).toBeVisible({
     timeout: 15000,
   });
-  await expect.poll(async () => (await words(page)).at(-1)).toMatch(/Mirá tu/);
+  await expect
+    .poll(async () => (await words(page)).at(-1))
+    .toMatch(/Fijate en tu/);
   await nextPhrase(page);
   await expect(page.locator("[data-demo=move]")).toBeVisible();
   await expect
@@ -201,7 +203,7 @@ test("la ayuda habla desde el primer toque y respeta silenciar incluso al recarg
   await page.locator(".show-me").click();
   await expect
     .poll(async () => (await words(page)).at(-1), { timeout: 15000 })
-    .toMatch(/Mirá tu/);
+    .toMatch(/Fijate en tu/);
   await page.locator(".listen").click();
   await page.locator(".show-me").click();
   await page.reload();

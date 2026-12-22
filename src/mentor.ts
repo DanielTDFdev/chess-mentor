@@ -68,7 +68,7 @@ export function annotate(m: Move, color: Color) {
   if (castle) {
     const file = m.isKingsideCastle();
     add(
-      "El rey se aleja del centro y la torre queda más cerca del medio.",
+      "El rey se va a un costado y la torre se mueve hacia el centro.",
       route(
         ((file ? "h" : "a") + m.to[1]) as Square,
         ((file ? "f" : "d") + m.to[1]) as Square,
@@ -154,7 +154,7 @@ export function annotate(m: Move, color: Color) {
       !i && !own && m.piece === "n"
         ? "Ojo con ese caballo. Desde ahí ataca tu " + names[target] + "."
         : !i && own && target === "q"
-          ? "Mirá a quién estás atacando. ¡A la dama del rival!"
+          ? "¿A quién estás atacando? ¡A la dama del rival!"
           : (i ? "También ataca " : "Desde acá ataca ") +
             (own
               ? piece(target).replace(/^el /, "al ") + " del rival"
@@ -203,7 +203,7 @@ export function annotate(m: Move, color: Color) {
   for (const [i, to] of central.slice(0, 2).entries()) {
     add(
       i
-        ? "Y mirá esta otra. También la cubre."
+        ? "Y esta otra también queda cubierta."
         : center.includes(m.to)
           ? "Ocupa el centro. ¿Ves esta casilla? También la cubre."
           : own

@@ -67,7 +67,7 @@ export async function demonstrate(
       stage: "focus",
       game: original,
       mark: move.from,
-      text: "Mirá tu " + names[move.piece] + ".",
+      text: "Fijate en tu " + names[move.piece] + ".",
     },
     {
       stage: "move",

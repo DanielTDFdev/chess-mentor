@@ -100,7 +100,7 @@ export function useDiscussion(
             result(board) ||
             (view === "follow"
               ? "Desde ahí jugaría así. "
-              : "¿Y si probamos algo distinto? Mirá esto. ") + reason(m),
+              : "¿Y si probamos algo distinto? Fijate en esta jugada. ") + reason(m),
           arrow: route(m.from, m.to, "solution"),
         };
       }

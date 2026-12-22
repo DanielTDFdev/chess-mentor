@@ -1,6 +1,6 @@
 # Chaskiboom Chess Tutor
 
-Tutor de ajedrez en castellano argentino. La v0.6.1 permite practicar contra Stockfish, ver una demostración y resolver cuatro lecciones. Funciona en el navegador sin cuentas, claves ni servidor de aplicación.
+Tutor de ajedrez en castellano argentino. La v0.6.2 permite practicar contra Stockfish, ver una demostración y resolver cuatro lecciones. Funciona en el navegador sin cuentas, claves ni servidor de aplicación.
 
 La versión que estás usando aparece junto a Chess Tutor y en Configuración. Cuando el navegador activa una actualización con la app abierta, tocá **Actualizar** para cargarla cuando quieras.
 
@@ -33,7 +33,9 @@ El selector cambia el modo sin reiniciar la partida. Se recuerda la última elec
 
 Daniela es la voz predeterminada de Aprender. Se respetan las preferencias de quienes ya eligieron a Alex, desactivaron a Daniela o silenciaron el audio. En Configuración podés escuchar la muestra y cambiar de voz. La aplicación guarda tu elección y busca cada explicación entre 317 grabaciones. Si el texto es nuevo, intenta unir oraciones completas. Si alguna falta, usa tu voz anterior para esa explicación. Al dar mate, al recibir una amenaza de caballo o al encontrar una respuesta más fuerte, el comentario explica qué cambió en esa posición. En Aprender se mantienen las flechas, el resaltado y el silencio si lo activaste.
 
-Las grabaciones se generan con Piper y la voz es_AR-daniela-high de larcanio. Se distribuyen bajo CC BY-SA 4.0 con atribuciones en los créditos. Las frases son textos del tutor y se generan sin datos de partidas personales. La rama de recursos audio/daniela-v2 contiene los MP3 y la licencia en engine/argentina. Para desarrollar localmente, copiá esa carpeta a public/engine/argentina antes de compilar. El flujo de pruebas obtiene los archivos automáticamente.
+Los ajustes de pronunciación están en `scripts/pronunciation.py`. Solo afectan la entrada de Piper. Para comprobar la erre y la separación de las vocales de «peón», ejecutá `python3 scripts/test_pronunciation.py`. El generador reutiliza los audios de la versión anterior por texto, así que al modificar una regla hay que regenerar las frases afectadas.
+
+Las grabaciones se generan con Piper y la voz es_AR-daniela-high de larcanio. Se distribuyen bajo CC BY-SA 4.0 con atribuciones en los créditos. Las frases son textos del tutor y se generan sin datos de partidas personales. La rama de recursos audio/daniela-v5 contiene los MP3 y la licencia en engine/argentina. Para desarrollar localmente, copiá esa carpeta a public/engine/argentina antes de compilar. El flujo de pruebas obtiene los archivos automáticamente.
 
 ## Voz local de Alex
 

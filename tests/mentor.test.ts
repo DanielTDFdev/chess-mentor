@@ -15,7 +15,7 @@ test("Aprender es el modo inicial, incluso con datos anteriores", () => {
 test("la explicación distingue enroque, jaque mate, promoción y captura al paso", () => {
   assert.match(
     explain(moves(["e4", "e5", "Nf3", "Nc6", "Bc4", "Nf6", "O-O"]).at(-1)!),
-    /torre queda/,
+    /torre se mueve hacia el centro/,
   );
   assert.match(explain(moves(["f3", "e5", "g4", "Qh4#"]).at(-1)!), /mate/);
   assert.match(
