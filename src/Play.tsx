@@ -338,11 +338,11 @@ export function Play({
       const [king, queen] = opening();
       intro = [
         {
-          text: "Probá avanzar dos pasos el peón que está delante de tu rey.",
+          text: "¿Arrancamos? Probá avanzar dos pasos el peón que está delante de tu rey.",
           arrow: king,
         },
         {
-          text: "También podés avanzar el de la dama. Así les abrís camino a tus piezas.",
+          text: "¿Y si movés el de la dama? También les abrís camino a tus piezas.",
           arrow: queen,
         },
       ];

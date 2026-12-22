@@ -105,10 +105,12 @@ export function annotate(m: Move, color: Color) {
         i
           ? "Esta otra pieza también ataca al rey."
           : after.isCheckmate()
-            ? "Es jaque mate. Ya no hay forma de salvar al rey."
+            ? own
+              ? "¡Buena esa! Es jaque mate. El rival ya no puede salvar a su rey."
+              : "Es jaque mate. ¿Repasamos cómo llegó hasta tu rey?"
             : own
-              ? "Dejaste al rey rival en jaque. Ahora tiene que defenderse."
-              : "Tu rey está en jaque. Tenés que protegerlo antes de hacer otra cosa.",
+              ? "¡Jaque! Ahora le toca al rival sacar a su rey del apuro."
+              : "Ojo, tu rey está en jaque. ¿Cómo lo sacarías de ahí?",
         route(from, king.square, "attack"),
       );
     }
@@ -121,7 +123,11 @@ export function annotate(m: Move, color: Color) {
     return finish();
   }
   if (before.inCheck())
-    add(own ? "Así tu rey sale del jaque." : "Así el rival sale del jaque.");
+    add(
+      own
+        ? "Listo, tu rey ya salió del jaque."
+        : "Así el rival sale del jaque.",
+    );
   if (castle || phrases.length > 2) return finish();
   const seen = controls(after, m.to, m.color);
   const targets = seen
@@ -145,11 +151,15 @@ export function annotate(m: Move, color: Color) {
   for (const [i, to] of targets.slice(0, 2).entries()) {
     const target = after.get(to)!.type;
     add(
-      (i ? "También ataca " : "Desde acá ataca ") +
-        (own
-          ? piece(target).replace(/^el /, "al ") + " del rival"
-          : "tu " + names[target]) +
-        ".",
+      !i && !own && m.piece === "n"
+        ? "Ojo con ese caballo. Desde ahí ataca tu " + names[target] + "."
+        : !i && own && target === "q"
+          ? "Mirá a quién estás atacando. ¡A la dama del rival!"
+          : (i ? "También ataca " : "Desde acá ataca ") +
+            (own
+              ? piece(target).replace(/^el /, "al ") + " del rival"
+              : "tu " + names[target]) +
+            ".",
       attack(to),
     );
   }
@@ -186,16 +196,16 @@ export function annotate(m: Move, color: Color) {
     return finish();
   }
   if (before.isAttacked(m.from, enemy) && !after.isAttacked(m.to, enemy))
-    add("La pieza estaba bajo ataque. Acá ya no la atacan.");
+    add("¿Viste el cambio? Antes la atacaban y acá ya no.");
   const central = seen.filter((s) => center.includes(s));
   if (center.includes(m.to) && !central.length)
     add("La pieza ocupa el centro y le deja menos espacio al otro lado.");
   for (const [i, to] of central.slice(0, 2).entries()) {
     add(
       i
-        ? "También cubre esta otra casilla del medio."
+        ? "Y mirá esta otra. También la cubre."
         : center.includes(m.to)
-          ? "Ocupa el centro y cubre esta casilla."
+          ? "Ocupa el centro. ¿Ves esta casilla? También la cubre."
           : own
             ? "Desde acá cubre una casilla del centro. Si el rival entra ahí, queda bajo ataque."
             : "Ahora cubre esta parte del centro. Ojo si llevás una pieza ahí.",
@@ -212,7 +222,7 @@ export function annotate(m: Move, color: Color) {
       );
     for (const [i, from] of opens.slice(0, 2).entries())
       add(
-        (i ? "También le abre paso " : "Le abre paso ") +
+        (i ? "También le abre paso " : "Fijate cómo le abre paso ") +
           ("a " + piece(before.get(from)!.type)).replace(/^a el /, "al ") +
           ".",
         route(from, m.from, "cover"),

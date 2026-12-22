@@ -142,12 +142,12 @@ export async function compare(
     : delta === undefined
       ? ""
       : delta >= 0.8
-        ? "Tu respuesta nos complica más que la que te mostré."
+        ? "Bien visto. Esa respuesta nos complica más que la que te mostré."
         : delta <= -0.8
           ? "La respuesta del ejemplo nos complicaba más."
           : "Las dos respuestas dejan chances parecidas según el análisis.";
   const revision = worse
-    ? "Revisé mi sugerencia. Ahora prefiero otra jugada."
+    ? "Revisé mi idea y encontré otra que me gusta más."
     : follow.san.includes("#")
       ? "Pero ahora podés dar mate."
       : follow.captured

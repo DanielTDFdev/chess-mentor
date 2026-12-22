@@ -39,15 +39,22 @@ def record(line):
 out = Path("clips")
 out.mkdir(exist_ok=True)
 (out/"daniela.mp3").write_bytes(record("Che, mirá ese alfil. Si lo movés, la reina se lo puede comer. ¿Probamos otra jugada?"))
+prior = Path("original/engine/argentina/daniela-v1.bin").read_bytes()
+offset = struct.unpack("<I",prior[:4])[0] + 4
+previous = json.loads(prior[4:offset])
 index = {}
 audio = bytearray()
 for i, line in enumerate(json.loads(Path("phrases.json").read_text())):
-    clip = record(line)
+    if line in previous:
+        start, size = previous[line]
+        clip = prior[offset+start:offset+start+size]
+    else:
+        clip = record(line)
     index[line] = [len(audio),len(clip)]
     audio.extend(clip)
     if i % 50 == 0:
         print(f"::notice::Grabadas {i+1} frases")
 header = json.dumps(index,ensure_ascii=False).encode()
-(out/"daniela-v1.bin").write_bytes(struct.pack("<I",len(header)) + header + audio)
+(out/"daniela-v2.bin").write_bytes(struct.pack("<I",len(header)) + header + audio)
 (out/"LICENSE.txt").write_text("Chaskiboom Chess Tutor, DanielTDFdev. Grabaciones sintetizadas y codificadas en MP3 con Piper, voz argentina Daniela de larcanio. Datos OpenSLR 61 (Google y colaboradores). CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/\n"+base+"MODEL_CARD\n"+Path("MODEL_CARD").read_text())
 print(f"::notice::Listas {len(index)} frases en {len(audio)} bytes")

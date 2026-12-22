@@ -16,6 +16,7 @@ for (const name of pieces) {
   );
   if (name === "rey") continue;
   add(
+    "Ojo con ese caballo. Desde ahí ataca tu " + name + ".",
     "Capturaste " + target + " del rival.",
     "El rival capturó tu " + name + ".",
     "Así le da una mano a " +
@@ -34,7 +35,7 @@ for (const name of pieces) {
     add(verb + target + " del rival.", verb + "tu " + name + ".");
   if (["torre", "alfil", "dama"].includes(name)) {
     add(
-      "Le abre paso " + (female ? "a " + piece : target) + ".",
+      "Fijate cómo le abre paso " + (female ? "a " + piece : target) + ".",
       "También le abre paso " + (female ? "a " + piece : target) + ".",
     );
   }
@@ -57,12 +58,14 @@ for (const name of pieces) {
 }
 for (const file of ["mentor", "discussion", "useDiscussion", "demo", "chess"]) {
   const code = readFileSync("src/" + file + ".ts", "utf8");
-  for (const [, t] of code.matchAll(/"([A-ZÁÉÍÓÚ¿][^"\n]{8,}[.!?])"/g)) {
+  for (const [, t] of code.matchAll(/"([A-ZÁÉÍÓÚ¿¡][^"\n]{8,}[.!?])"/g)) {
     if (!t.includes("http") && !/[a-h][1-8]/i.test(t) && t.length <= 150)
       add(t);
   }
 }
 add(
+  "¿Y si probamos algo distinto?",
+  "Mirá esto.",
   "Yo movería acá.",
   "Así también pelea por el centro.",
   "Ganás espacio en el centro.",
@@ -71,7 +74,7 @@ add(
   "Ojo, también te pueden comer la pieza que acabás de mover.",
   "Podés capturar la pieza que acaba de mover.",
   "Desde ahí jugaría así.",
-  "En lugar de mi primera idea, probaría esto.",
+  "¿Y si probamos algo distinto? Mirá esto.",
   "La posición volvió a quedar como estaba. Jugá la que vos elijas.",
 );
 console.log(JSON.stringify([...phrases]));

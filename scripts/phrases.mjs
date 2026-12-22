@@ -2,8 +2,8 @@ import { replay, names } from "../src/chess.ts";
 import { annotate } from "../src/mentor.ts";
 import { demonstrate } from "../src/demo.ts";
 export const texts = new Set([
-  "Probá avanzar dos pasos el peón que está delante de tu rey.",
-  "También podés avanzar el de la dama. Así les abrís camino a tus piezas.",
+  "¿Arrancamos? Probá avanzar dos pasos el peón que está delante de tu rey.",
+  "¿Y si movés el de la dama? También les abrís camino a tus piezas.",
 ]);
 for (const name of Object.values(names)) {
   const piece = (["dama", "torre"].includes(name) ? "la " : "el ") + name;

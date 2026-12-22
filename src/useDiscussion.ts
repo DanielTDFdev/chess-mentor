@@ -77,7 +77,7 @@ export function useDiscussion(
       game: proposal,
       text:
         message ||
-        "¿Qué jugarías con las piezas del rival? Mové una en el tablero o preguntame por una captura.",
+        "Ahora te toca jugar por el rival. ¿Qué harías vos? Mové una pieza o preguntame por una captura.",
     };
     if (challenge) {
       const reply = challenge.history({ verbose: true }).at(-1)!;
@@ -100,7 +100,7 @@ export function useDiscussion(
             result(board) ||
             (view === "follow"
               ? "Desde ahí jugaría así. "
-              : "En lugar de mi primera idea, probaría esto. ") + reason(m),
+              : "¿Y si probamos algo distinto? Mirá esto. ") + reason(m),
           arrow: route(m.from, m.to, "solution"),
         };
       }
