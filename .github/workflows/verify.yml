@@ -59,6 +59,21 @@ jobs:
               assert.equal(await silent.locator(".row button").nth(1).getAttribute("class"),"active")
               assert.equal(downloads.length,0)
               await silent.close()
+              const practice=await b.newPage({...devices[device]})
+              await practice.addInitScript(()=>{
+                localStorage.setItem("mentor:1:game",JSON.stringify({color:"w",level:1,mode:"Practicar",moves:["f2f3","e7e5"],date:1}))
+              })
+              await practice.goto('https://danieltdfdev.github.io/chess-mentor/')
+              for(const square of ['g2','g4']) await touch(practice.locator('[data-square='+square+']'))
+              const warning=practice.locator(".inline-warning")
+              await warning.waitFor()
+              assert.match(await warning.innerText(),/jaque mate/)
+              assert.doesNotMatch(await warning.innerText(),/puntos|motor|[a-h][1-8]|[0-9]/)
+              assert.equal(await practice.locator("dialog").count(),0)
+              await practice.locator("[data-from=d8][data-to=h4]").waitFor()
+              await practice.getByText("Pensarlo de nuevo").click()
+              await practice.locator("[data-square=g2] .piece").waitFor()
+              await practice.close()
               const ar=await b.newPage({...devices[device]})
               await ar.addInitScript(()=>{
                 localStorage.setItem("mentor:1:narration","true")
@@ -104,7 +119,7 @@ jobs:
                 }
               })
               await alex.goto('https://danieltdfdev.github.io/chess-mentor/')
-              assert.equal(await alex.locator(".wordmark .version").innerText(),"v0.7.1")
+              assert.equal(await alex.locator(".wordmark .version").innerText(),"v0.7.2")
               await alex.getByLabel('Configuración').click()
               await alex.locator('.alex audio').evaluate(async a=>{await a.play();a.pause()})
               await alex.getByText(/Usar a Alex/).click()
@@ -191,7 +206,7 @@ jobs:
                 }
               }
               assert.match(await p.locator('.wordmark').innerText(),/Chaskiboom/)
-              assert.equal(await p.locator('.wordmark small').innerText(),'Chess Tutor v0.7.1')
+              assert.equal(await p.locator('.wordmark small').innerText(),'Chess Tutor v0.7.2')
               const next=p.getByRole('button',{name:'Continuar',exact:true})
               await next.waitFor()
               await p.reload()
