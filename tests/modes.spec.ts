@@ -1,3 +1,4 @@
+import { finishGuide } from "./finishGuide";
 import { test, expect, type Page } from "@playwright/test";
 async function position(page: Page, mode: string, moves: string[]) {
   await page.addInitScript(
@@ -31,7 +32,7 @@ test("Aprender explica la selección, ambas jugadas y el historial", async ({
     timeout: 15000,
   });
   await expect(page.locator(".arrow .guide-own")).toBeVisible();
-  await page.getByRole("button", { name: "Continuar", exact: true }).click();
+  await finishGuide(page);
   await expect(page.locator(".visual-guide")).toContainText(
     "Jugada del rival",
     {

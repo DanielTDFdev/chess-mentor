@@ -1,3 +1,4 @@
+import { finishGuide } from "./finishGuide";
 import { test, expect } from "@playwright/test";
 test.beforeEach(async ({ page }) => {
   await page.goto("./");
@@ -13,7 +14,7 @@ test("motor, ayuda, revisión y deshacer", async ({ page }) => {
   await page.getByText("Volver a la partida").click();
   await square("e2").click();
   await square("e4").click();
-  await page.getByRole("button", { name: "Continuar", exact: true }).click();
+  await finishGuide(page);
   await expect(page.locator(".row button")).toHaveCount(2, { timeout: 15000 });
   await page.reload();
   await page.getByLabel("Anterior", { exact: true }).click();
@@ -61,14 +62,14 @@ test("arrastre y PWA sin conexión", async ({
   await page
     .locator("[data-square=d2]")
     .dragTo(page.locator("[data-square=d4]"));
-  await page.getByRole("button", { name: "Continuar", exact: true }).click();
+  await finishGuide(page);
   await expect(page.locator(".row button")).toHaveCount(2, { timeout: 15000 });
 });
 test("toques en pantalla y respuesta del motor", async ({ page, hasTouch }) => {
   test.skip(!hasTouch);
   for (const s of ["e2", "e4"])
     await page.locator("[data-square=" + s + "]").tap();
-  await page.getByRole("button", { name: "Continuar", exact: true }).click();
+  await finishGuide(page);
   await expect(page.locator(".row button")).toHaveCount(2, { timeout: 15000 });
 });
 test("deshacer antes de la respuesta cancela la búsqueda", async ({ page }) => {

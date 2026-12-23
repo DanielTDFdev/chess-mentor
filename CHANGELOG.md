@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## 0.7.1
+
+- Un único botón avanza la explicación visual y, en el último paso, ofrece darle el turno al rival. Así se evita saltar la guía por error.
+- Las flechas izquierda y derecha recorren las jugadas guardadas. No intervienen en los diálogos, los ejemplos ni al escribir.
+
 ## 0.7.0
 
 - La voz arranca desactivada incluso en instalaciones que la activaban solas. Se puede habilitar en Configuración sin cambiar el sonido de las piezas.

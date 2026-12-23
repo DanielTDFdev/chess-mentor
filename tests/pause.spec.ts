@@ -1,7 +1,7 @@
+import { finishGuide } from "./finishGuide";
 import { test, expect, type Page } from "@playwright/test";
 
-const next = (page: Page) =>
-  page.getByRole("button", { name: "Continuar", exact: true });
+const next = (page: Page) => page.locator(".mentor.paused .continue-turn");
 async function openPawn(page: Page) {
   await page.locator("[data-square=e2]").click();
   await page.locator("[data-square=e4]").click();
@@ -31,7 +31,7 @@ test("Aprender espera con la explicación y las flechas aun al recargar", async 
   await page.getByText("Volver a la partida").click();
   await expect(next(page)).toBeVisible();
   await expect(page.locator(".row button")).toHaveCount(1);
-  await next(page).click();
+  await finishGuide(page);
   await expect(next(page)).toHaveCount(0);
   await expect(page.locator(".row button")).toHaveCount(2, { timeout: 15000 });
   await page.getByText("Deshacer").click();
@@ -75,4 +75,74 @@ test("una jugada que termina la partida no deja al rival en pausa", async ({
   await page.locator("[data-square=h4]").click();
   await expect(page.locator(".intro")).toContainText("Jaque mate");
   await expect(next(page)).toHaveCount(0);
+});
+
+test("un único botón recorre la explicación y solo el último toque le da el turno al rival", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await openPawn(page);
+  const action = next(page);
+  await expect(action).toHaveText("Continuar", { timeout: 15000 });
+  const button = await action.elementHandle();
+  for (const square of ["d5", "e2", "e2"]) {
+    await expect(
+      page.locator(".mentor .step-next, .mentor .continue-turn"),
+    ).toHaveCount(1);
+    await action.click();
+    await expect(page.locator(".guide")).toHaveAttribute("data-to", square);
+  }
+  await expect(action).toHaveText("Dar turno al rival");
+  expect(await button!.evaluate((el) => el.isConnected)).toBe(true);
+  await page.locator("[data-square=e4]").click();
+  await expect(action).toHaveText("Dar turno al rival");
+  await page.getByLabel("Paso anterior").click();
+  await expect(action).toHaveText("Continuar");
+  await action.click();
+  await expect(page.locator(".row button")).toHaveCount(1);
+  await action.click();
+  await expect(page.locator(".row button")).toHaveCount(2, { timeout: 15000 });
+});
+
+test("← y → revisan el historial sin alterar la partida ni liberar al rival", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "mentor:1:game",
+      JSON.stringify({
+        moves: ["e2e4", "e7e5", "g1f3"],
+        mode: "Aprender",
+        color: "w",
+        level: 0,
+        date: 1,
+      }),
+    ),
+  );
+  await page.goto("./");
+  const current = page.locator(".row button.active");
+  await expect(next(page)).toBeVisible();
+  const saved = () =>
+    page.evaluate(() => localStorage.getItem("mentor:1:game"));
+  const before = await saved();
+  await page.getByLabel("Configuración").click();
+  await page.keyboard.press("ArrowLeft");
+  await page.getByLabel("Cerrar").click();
+  await expect(next(page)).toBeVisible();
+  await page.keyboard.press("ArrowLeft");
+  await expect(current).toHaveText("e5");
+  await expect(page.locator("[data-square=g1] .piece")).toBeVisible();
+  await page.keyboard.press("ArrowLeft");
+  await expect(current).toHaveText("e4");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft");
+  await expect(current).toHaveCount(0);
+  await page.keyboard.press("ArrowRight");
+  await expect(current).toHaveText("e4");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await expect(next(page)).toBeVisible();
+  await expect(page.locator("[data-square=f3] .piece")).toBeVisible();
+  expect(await saved()).toBe(before);
 });

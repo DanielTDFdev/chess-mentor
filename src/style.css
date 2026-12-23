@@ -1335,8 +1335,12 @@ dialog:has(.daniela) {
   color: var(--muted);
   margin: 8px auto 12px;
 }
-.mentor.paused:has(.visual-guide) .continue-turn {
-  margin-bottom: 10px;
+.step-nav .step-next.continue-turn {
+  width: auto;
+  margin: 0 0 0 auto;
+  padding: 10px 12px;
+  background: #64e5c0;
+  color: #0b2924;
 }
 .cell[data-focus] {
   outline: 4px solid #164d46;
@@ -1365,14 +1369,6 @@ dialog:has(.daniela) {
   .step-nav small svg {
     display: none;
   }
-}
-.wait-label {
-  display: block;
-  text-align: center;
-  color: var(--muted);
-  font-size: 13px;
-  padding: 10px 0 6px;
-  border-top: 1px solid var(--line);
 }
 .cell[data-focus="cover"] {
   outline-color: #184782;

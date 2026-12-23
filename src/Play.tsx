@@ -423,6 +423,48 @@ export function Play({
     arrows = showGuides && page.arrow ? [page.arrow] : [];
     mark = undefined;
   }
+  function giveTurn() {
+    setRepeat(undefined);
+    if (voice && started) unlock();
+    release(match);
+    const board = boardFrame.current;
+    if (board && board.getBoundingClientRect().top < 0)
+      board.scrollIntoView({ block: "center" });
+  }
+
+  // A history shortcut must never play a move or release the opponent.
+  useEffect(() => {
+    if (!active || demo.active || candidate || !count) return;
+    function navigate(event: KeyboardEvent) {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        document.querySelector("dialog[open], .promotion")
+      )
+        return;
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable ||
+          target.closest(
+            "input, textarea, select, [role=slider], [role=textbox]",
+          ))
+      )
+        return;
+      const to = index + (event.key === "ArrowLeft" ? -1 : 1);
+      if (to < 0 || to > count) return;
+      event.preventDefault();
+      jump(to);
+    }
+    window.addEventListener("keydown", navigate);
+    return () => window.removeEventListener("keydown", navigate);
+  });
+
   const nextStep = example
     ? demo.next
     : () => setStep((current + 1) % pages.length);
@@ -622,6 +664,7 @@ export function Play({
                 text={example ? scene.text : page.text}
                 index={example ? demo.current : current}
                 total={example ? demo.total : pages.length}
+                giveTurn={paused ? giveTurn : undefined}
                 next={nextStep}
                 back={
                   example ? demo.back : () => setStep(Math.max(0, current - 1))
@@ -897,27 +940,10 @@ export function Play({
                 Ver mi jugada anterior
               </button>
             )}
-            {paused && (
-              <>
-                {manual && (
-                  <span className="wait-label">
-                    Cuando estés listo, dejá jugar al rival
-                  </span>
-                )}
-                <button
-                  className="primary continue-turn"
-                  onClick={() => {
-                    setRepeat(undefined);
-                    if (voice && started) unlock();
-                    release(match);
-                    const board = boardFrame.current;
-                    if (board && board.getBoundingClientRect().top < 0)
-                      board.scrollIntoView({ block: "center" });
-                  }}
-                >
-                  Continuar <ChevronRight />
-                </button>
-              </>
+            {paused && !manual && (
+              <button className="primary continue-turn" onClick={giveTurn}>
+                Continuar <ChevronRight />
+              </button>
             )}
             {end && live && count > 1 && (
               <button className="primary replay" onClick={() => jump(1)}>
@@ -972,6 +998,16 @@ export function Play({
                     key={i}
                     aria-label={
                       ["Inicio", "Anterior", "Siguiente", "Última"][i]
+                    }
+                    aria-keyshortcuts={
+                      i === 1 ? "ArrowLeft" : i === 2 ? "ArrowRight" : undefined
+                    }
+                    title={
+                      i === 1
+                        ? "Jugada anterior (←)"
+                        : i === 2
+                          ? "Jugada siguiente (→)"
+                          : undefined
                     }
                     disabled={i < 2 ? !index : live}
                     onClick={() => jump([0, index - 1, index + 1, count][i])}

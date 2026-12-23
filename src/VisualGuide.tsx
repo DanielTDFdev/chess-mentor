@@ -6,6 +6,7 @@ export function VisualGuide({
   index,
   total,
   next,
+  giveTurn,
   back,
   tap,
   demo,
@@ -15,11 +16,18 @@ export function VisualGuide({
   index: number;
   total: number;
   next: () => void;
+  giveTurn?: () => void;
   back: () => void;
   tap: boolean;
   demo: boolean;
 }) {
   const last = index === total - 1;
+  const finish = last ? giveTurn : undefined;
+  const lastLabel = giveTurn
+    ? "Dar turno al rival"
+    : demo
+      ? "Terminar ejemplo"
+      : "Ver de nuevo";
   return (
     <div className="visual-guide">
       <div className="step-heading">
@@ -36,7 +44,7 @@ export function VisualGuide({
       <p aria-live="polite" className={demo ? "demo-line" : ""}>
         {text}
       </p>
-      {(total > 1 || demo) && (
+      {(total > 1 || demo || giveTurn) && (
         <div className="step-nav">
           <button disabled={!index} onClick={back} aria-label="Paso anterior">
             <ChevronLeft />
@@ -46,8 +54,13 @@ export function VisualGuide({
               <Hand size={15} /> Tocá el tablero
             </small>
           )}
-          <button className="step-next" onClick={next}>
-            {last ? (demo ? "Terminar ejemplo" : "Ver de nuevo") : "Siguiente"}
+          <button
+            className={
+              giveTurn ? "step-next primary continue-turn" : "step-next"
+            }
+            onClick={finish ?? next}
+          >
+            {last ? lastLabel : "Continuar"}
             <ChevronRight />
           </button>
         </div>

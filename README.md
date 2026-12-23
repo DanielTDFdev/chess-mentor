@@ -1,6 +1,6 @@
 # Chaskiboom Chess Tutor
 
-Tutor de ajedrez en castellano argentino. La v0.7.0 permite practicar contra Stockfish, ver una demostración y resolver cuatro lecciones. Funciona en el navegador sin cuentas, claves ni servidor de aplicación.
+Tutor de ajedrez en castellano argentino. La v0.7.1 permite practicar contra Stockfish, ver una demostración y resolver cuatro lecciones. Funciona en el navegador sin cuentas, claves ni servidor de aplicación.
 
 La versión que estás usando aparece junto a Chess Tutor y en Configuración. Cuando el navegador activa una actualización con la app abierta, tocá **Actualizar** para cargarla cuando quieras.
 
@@ -17,7 +17,7 @@ Abrí la dirección que imprime Vite o entrá a [Chaskiboom Chess Tutor](https:/
 
 ## Modos
 
-- **Aprender** se activa al empezar por primera vez y al recuperar partidas de la versión anterior. Tocá una pieza para explorar un destino legal. Después de cada jugada tuya, el rival espera. Mirá las flechas, leé la explicación y tocá **Continuar** para que responda. La pausa se conserva al recargar. Si jugás con negras, las blancas abren automáticamente. Cada paso muestra una frase y señala una casilla. Para avanzar, tocá **Siguiente** o el tablero mientras el juego está en pausa. La flecha hacia atrás repite el paso anterior. En tu turno, el tablero queda libre para jugar.
+- **Aprender** se activa al empezar por primera vez y al recuperar partidas de la versión anterior. Tocá una pieza para explorar un destino legal. Después de cada jugada tuya, el rival espera. Tocá **Continuar** para avanzar una explicación por vez. En el último paso, el mismo botón dice **Dar turno al rival**. Solo entonces, al tocarlo, responde el rival. La pausa se conserva al recargar. Si jugás con negras, las blancas abren automáticamente. Cada paso muestra una frase y señala una casilla. También podés avanzar tocando el tablero durante la pausa, sin darle el turno al rival. La flecha hacia atrás repite el paso anterior. En tu turno, el tablero queda libre para jugar.
 - **Practicar** avisa antes de un posible error importante. Podés volver a pensar o confirmar la jugada.
 - **Jugar** oculta las sugerencias, los destinos legales y la evaluación. Cuando termine la partida, elegí **Revisar desde la primera jugada** y avanzá con las flechas del historial.
 
@@ -26,6 +26,8 @@ En tu turno, tocá **¿Qué harías vos?**. El profesor señala la pieza, muestr
 En Aprender, desde que el tutor señala la pieza y hasta que juegues, tocá el botón destacado **¿Y si el rival juega otra cosa?**. Mové una pieza rival o escribí una pregunta de captura como «¿Y si la reina se come al alfil?». El reconocimiento por reglas se limita a capturas. Si hay varias opciones, elegí en el tablero. Stockfish compara las respuestas a profundidad 13. Una diferencia de 0,8 peones distingue las variantes. Si encuentra otra jugada inicial y estima una mejora de al menos un peón frente a tu variante, ofrece revisar la sugerencia. Son estimaciones. Todo se analiza en el dispositivo.
 
 En **Aprender**, las flechas verdes muestran tu movimiento o el ejemplo propuesto y las violetas muestran el del rival. El rojo indica ataque y el azul muestra control, defensa o líneas que se abren. En la demostración, el naranja indica la jugada sugerida. Usá **Ver mi jugada anterior** o el historial para repasar la posición exacta. El botón **Flechas** guarda la visibilidad de las explicaciones automáticas. Al activar **Escuchar** se resalta la jugada que se está leyendo.
+
+En la computadora, **←** y **→** recorren el historial de a una jugada sin modificar la partida.
 
 El selector cambia el modo sin reiniciar la partida. Se recuerda la última elección en este navegador. En Aprender podés tocar una jugada del historial para releerla. Elegí **Volver a la partida** para continuar. La barra de evaluación usa el punto de vista de las blancas.
 
