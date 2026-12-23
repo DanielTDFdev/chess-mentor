@@ -10,5 +10,7 @@ test("la versión cargada se ve junto al logo y en Configuración", async ({
   await expect(label).toBeInViewport({ ratio: 0.99 });
   await page.getByLabel("Configuración").click();
   await expect(page.locator("dialog")).toContainText("v" + version);
+  await expect(page.getByLabel("Voz del tutor")).not.toBeChecked();
+  await page.getByLabel("Voz del tutor").check();
   await expect(page.getByText("Voz del profe · Alex")).toBeVisible();
 });

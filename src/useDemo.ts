@@ -1,3 +1,5 @@
+import { useMemo } from "react";
+import { visualScenes } from "./visual";
 import { useDiscussion } from "./useDiscussion";
 import { narrate } from "./voice";
 import { useState, useEffect, type RefObject } from "react";
@@ -19,10 +21,16 @@ export function useDemo(
   const [debating, debate] = useState(false);
   const active = (running || debating) && available;
   const discussion = useDiscussion(frames, engine, active && debating);
+  const manualFrames = useMemo(() => visualScenes(frames), [frames]);
+  useEffect(() => {
+    seek(0);
+  }, [voice]);
+  const sequence = voice ? frames : manualFrames;
+  const current = Math.min(index, Math.max(0, sequence.length - 1));
   const scene = active
     ? debating
       ? discussion.scene
-      : frames[index]
+      : sequence[current]
     : undefined;
   const canDiscuss =
     available &&
@@ -87,7 +95,7 @@ export function useDemo(
     return () => window.removeEventListener("keydown", escape);
   }, [active]);
   useEffect(() => {
-    if (!scene || debating) return;
+    if (!scene || debating || !voice) return;
     const delay =
       scene.stage === "focus"
         ? 1300
@@ -95,38 +103,39 @@ export function useDemo(
     let cancelled = false;
     const advance = () => {
       if (cancelled) return;
-      if (index + 1 === frames.length) run(false);
-      else seek(index + 1);
+      if (current + 1 === frames.length) run(false);
+      else seek(current + 1);
     };
-    let timer = window.setTimeout(advance, delay);
-    let cancel: (() => void) | undefined;
-    if (voice) {
-      clearTimeout(timer);
-      const started = performance.now();
-      function finish(failed: boolean) {
-        if (cancelled) return;
-        onVoiceError(failed);
-        timer = window.setTimeout(
-          advance,
-          failed
-            ? Math.max(280, delay - (performance.now() - started))
-            : Math.max(160, 1000 - (performance.now() - started)),
-        );
-      }
-      cancel = narrate(
-        scene.text,
-        () => finish(false),
-        () => finish(true),
-        frames[index + 1]?.text,
+    let timer: number;
+
+    const started = performance.now();
+    function finish(failed: boolean) {
+      if (cancelled) return;
+      onVoiceError(failed);
+      timer = window.setTimeout(
+        advance,
+        failed
+          ? Math.max(280, delay - (performance.now() - started))
+          : Math.max(160, 1000 - (performance.now() - started)),
       );
     }
+    const cancel = narrate(
+      scene.text,
+      () => finish(false),
+      () => finish(true),
+      frames[current + 1]?.text,
+    );
     return () => {
       cancelled = true;
       clearTimeout(timer);
-      cancel?.();
+      cancel();
     };
   }, [scene, debating, index, frames.length, voice, onVoiceError]);
   return {
+    current,
+    total: sequence.length,
+    next: () => (current + 1 < sequence.length ? seek(current + 1) : stop()),
+    back: () => seek(Math.max(0, current - 1)),
     active,
     scene,
     start,

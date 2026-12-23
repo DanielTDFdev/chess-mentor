@@ -27,11 +27,13 @@ test("flechas de selección, demostración, vista girada y modos sin ayuda", asy
   await page.getByText("Girar tablero").click();
   await page.locator("[data-square=e2]").click();
   await expect(pawn).toHaveAttribute("transform", /translate\(3.5 1.5\)/);
+  await page.locator(".step-next").click();
   await expect(page.locator("[data-from=e4][data-to=d5]")).toHaveAttribute(
     "data-kind",
     "cover",
   );
   await page.getByText("¿Qué harías vos?").click();
+  await page.locator(".step-next").click({ timeout: 15000 });
   await expect(page.locator(".arrow .guide-solution")).toBeVisible({
     timeout: 15000,
   });
@@ -45,14 +47,16 @@ test("repasar un comentario, volver al rival y guardar la preferencia", async ({
 }) => {
   await start(page, ["e2e4", "d7d5"]);
   const attack = page.locator("[data-from=d5][data-to=e4]");
+  await page.locator(".step-next").click();
   await expect(attack).toHaveAttribute("data-kind", "attack");
-  await page.locator(".own .review-arrows").click();
+  await page.locator(".review-previous").click();
   await expect(page.locator("[data-from=e2][data-to=e4]")).toHaveAttribute(
     "data-kind",
     "own",
   );
   await expect(attack).toHaveCount(0);
   await page.getByText("Volver a la partida").click();
+  await page.locator(".step-next").click();
   await expect(attack).toBeVisible();
   await page.locator(".arrow-key button").click();
   await page.reload();
@@ -66,6 +70,7 @@ test("la voz sigue primero la jugada propia y después la respuesta", async ({
   page,
 }) => {
   await page.addInitScript(() => {
+    localStorage.setItem("mentor:1:narration", "true");
     localStorage.setItem("mentor:1:daniela", "no");
     let current: SpeechSynthesisUtterance;
     Object.defineProperty(window, "speechSynthesis", {

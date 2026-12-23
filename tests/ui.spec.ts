@@ -16,7 +16,7 @@ test("motor, ayuda, revisión y deshacer", async ({ page }) => {
   await page.getByRole("button", { name: "Continuar", exact: true }).click();
   await expect(page.locator(".row button")).toHaveCount(2, { timeout: 15000 });
   await page.reload();
-  await page.getByLabel("Anterior").click();
+  await page.getByLabel("Anterior", { exact: true }).click();
   await expect(page.getByText("Revisión de la partida")).toBeVisible();
   await page.getByLabel("Última").click();
   await page.getByText("Deshacer").click();
@@ -76,6 +76,7 @@ test("deshacer antes de la respuesta cancela la búsqueda", async ({ page }) => 
   await page.locator("[data-square=e4]").click();
   await page.getByText("Deshacer").click();
   await page.getByText("¿Qué harías vos?").click();
+  await page.locator(".step-next").click({ timeout: 15000 });
   await expect(page.locator(".arrow")).toBeVisible({ timeout: 15000 });
   await expect(page.locator(".row")).toHaveCount(0);
 });

@@ -17,6 +17,8 @@ type Props = {
   mark?: Square;
   arrows?: Arrow[];
   repeat?: number;
+  advance?: () => void;
+  spotlight?: Arrow;
   assist: boolean;
   animateLast?: boolean;
   onSelect?: (s?: Square) => void;
@@ -28,6 +30,8 @@ export function Board({
   mark,
   arrows = [],
   repeat,
+  advance,
+  spotlight,
   assist,
   animateLast = true,
   onSelect,
@@ -112,6 +116,7 @@ export function Board({
           <button
             key={s}
             data-square={s}
+            data-focus={spotlight?.to === s ? spotlight.kind : undefined}
             aria-label={
               s + (p ? " " + names[p.type] + " " + side(p.color) : "")
             }
@@ -128,6 +133,7 @@ export function Board({
             }
             onPointerDown={(e) => down(e, s)}
             onClick={(e) => {
+              if (advance && !play) return advance();
               if (e.detail === 0 && play)
                 game.get(s)?.color === game.turn() ? select(s) : move(s);
             }}

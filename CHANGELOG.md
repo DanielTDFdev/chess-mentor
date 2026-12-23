@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## 0.7.0
+
+- La voz arranca desactivada incluso en instalaciones que la activaban solas. Se puede habilitar en Configuración sin cambiar el sonido de las piezas.
+- Aprender muestra una frase, una flecha y una casilla por paso. En pausa, tocar el tablero avanza la explicación. Solo Continuar le da el turno al rival.
+- Los ejemplos animados permiten avanzar, volver y ver posibles capturas sin modificar la partida.
+
 ## 0.6.4
 
 - Daniela pronuncia «peón» y «peones» sin separar las vocales en dos palabras. La muestra de Configuración reproduce el mismo «Fijate en tu peón» de la partida.

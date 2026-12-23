@@ -16,9 +16,17 @@ test("Aprender espera con la explicación y las flechas aun al recargar", async 
   await openPawn(page);
   await expect(next(page)).toBeVisible({ timeout: 15000 });
   await page.reload();
-  await expect(page.locator(".own")).toContainText("Ocupa el centro");
+  await expect(page.locator(".visual-guide")).toContainText("Moviste el peón");
   await expect(page.locator("[data-from=e2][data-to=e4]")).toBeVisible();
-  await page.getByLabel("Anterior").click();
+  await page.locator("[data-square=e4]").click();
+  await expect(page.locator(".visual-guide")).toContainText("Desde el centro");
+  await expect(page.locator(".guide[data-to=d5]")).toBeVisible();
+  await expect(page.locator("[data-square=d5]")).toHaveAttribute(
+    "data-focus",
+    "cover",
+  );
+  await expect(page.locator(".row button")).toHaveCount(1);
+  await page.getByLabel("Anterior", { exact: true }).click();
   await expect(next(page)).toHaveCount(0);
   await page.getByText("Volver a la partida").click();
   await expect(next(page)).toBeVisible();

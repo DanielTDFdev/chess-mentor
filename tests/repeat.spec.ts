@@ -1,4 +1,11 @@
 import { test, expect, type Page } from "@playwright/test";
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(
+    () =>
+      localStorage.getItem("mentor:1:narration") === null &&
+      localStorage.setItem("mentor:1:narration", "true"),
+  );
+});
 
 async function loadGame(page: Page, moves: string[], voice = true) {
   await page.addInitScript(
@@ -208,6 +215,7 @@ test("la ayuda habla desde el primer toque y respeta silenciar incluso al recarg
   await page.locator(".show-me").click();
   await page.reload();
   await page.locator(".show-me").click();
+  await page.locator(".step-next").click({ timeout: 15000 });
   await expect(page.locator("[data-demo=move]")).toBeVisible({
     timeout: 15000,
   });

@@ -1,10 +1,10 @@
 # Hoja de ruta
 
-| Área | Estado v0.6.4 | Pendiente |
+| Área | Estado v0.7.0 | Pendiente |
 | --- | --- | --- |
 | Actualizaciones | Versión visible en la cabecera y aviso para recargar | Verificar en dispositivos físicos |
-| Voz | Daniela por defecto con comentarios según la jugada y Alex opcional con IA local, muestra, frases frecuentes preparadas y respaldo | Validar la pronunciación de las grabaciones con oyentes argentinos |
-| Partida asistida | Disponible con tres dificultades, modos Aprender, Practicar y Jugar, demostración automática en el tablero, pausa para estudiar la jugada, promoción, historial y deshacer | Ajustar dificultad con sesiones de principiantes |
+| Voz | Narración opcional apagada al iniciar, Daniela con comentarios según la jugada y Alex opcional con IA local, muestra, frases frecuentes preparadas y respaldo | Validar la pronunciación de las grabaciones con oyentes argentinos |
+| Partida asistida | Disponible con tres dificultades, modos Aprender, Practicar y Jugar, ejemplos paso a paso en el tablero, pausa para estudiar la jugada, promoción, historial y deshacer | Ajustar dificultad con sesiones de principiantes |
 | Debate | Botón destacado para probar respuestas rivales en el tablero, preguntas de captura y comparación local con Stockfish | Ampliar las preguntas a planes y defensas |
 | Tutor | Explicación en lenguaje cotidiano de ambos bandos con flechas, voz con respaldo local y una flecha y texto resaltado por frase y repetición por jugada, avisos antes de mover y revisión final | Explicar variantes, sacrificios y errores recurrentes |
 | Academia | Cuatro ejercicios sobre defensa, centro, horquilla y mate en una | Completar las ocho etapas, incluida estrategia y competición sin ayuda |

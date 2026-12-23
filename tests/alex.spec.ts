@@ -1,4 +1,9 @@
 import { test, expect } from "@playwright/test";
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("mentor:1:narration", "true"),
+  );
+});
 test("la muestra no carga el modelo y un fallo conserva la voz anterior", async ({
   page,
 }) => {

@@ -38,6 +38,8 @@ function App() {
   const [match, save] = useSaved("game", initial),
     [archive, store] = useSaved<Match[]>("archive", []),
     [done, finish] = useSaved<number[]>("done", []);
+  // Older versions persisted true automatically on the first move.
+  const [voice, setVoice] = useSaved("narration", false);
   const [light, theme] = useSaved("light", false),
     [audio, sound] = useSaved("audio", true);
   const [tab, go] = useState(0),
@@ -110,6 +112,8 @@ function App() {
             match={match}
             save={save}
             active={!tab}
+            voice={voice}
+            setVoice={setVoice}
             audio={audio}
             newGame={() => {
               edit(match);
@@ -191,7 +195,18 @@ function App() {
                   onChange={() => sound(!audio)}
                 />
               </label>
-              <VoiceSettings />
+              <label>
+                Voz del tutor
+                <input
+                  type="checkbox"
+                  checked={voice}
+                  onChange={() => {
+                    if (!voice) unlock();
+                    setVoice(!voice);
+                  }}
+                />
+              </label>
+              {voice && <VoiceSettings />}
               <p>Chaskiboom Chess Tutor · v{version}</p>
               <p>
                 <a href="./credits.html" target="_blank" rel="noreferrer">

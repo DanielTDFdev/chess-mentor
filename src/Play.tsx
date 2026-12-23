@@ -1,3 +1,6 @@
+import { steps } from "./visual";
+import { VisualGuide } from "./VisualGuide";
+import { describe } from "./mentor";
 import { useDemo } from "./useDemo";
 import { distinct, moveGuides, opening } from "./guides";
 import { route, type Arrow, type Phrase } from "./mentor";
@@ -32,12 +35,16 @@ export function Play({
   match,
   save,
   newGame,
+  voice,
+  setVoice,
   audio,
   active,
 }: {
   match: Match;
   save: Dispatch<SetStateAction<Match>>;
   newGame: () => void;
+  voice: boolean;
+  setVoice: (enabled: boolean) => void;
   audio: boolean;
   active: boolean;
 }) {
@@ -58,15 +65,29 @@ export function Play({
     [cursor, seek] = useState<number>(),
     [analysis, report] = useState<Analysis>(),
     [error, fail] = useState(false);
-  const [preference, preferVoice] = useSaved<boolean | null>("voice", null);
-  const [voice, setVoice] = useState(false);
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    setStep(0);
+  }, [moves, cursor, chosen, mode, voice]);
+  // Wait for a gesture before playing audio on a restored game.
+  const [started, startVoice] = useState(false);
+  function enablePlayback() {
+    unlock();
+    startVoice(true);
+  }
   const [voiceError, reportVoiceError] = useState(false);
   function changeVoice(value: boolean) {
-    if (value) unlock();
-    preferVoice(value);
+    if (value) enablePlayback();
     setVoice(value);
     reportVoiceError(false);
   }
+  useEffect(() => {
+    if (!voice) {
+      startVoice(false);
+      setRepeat(undefined);
+      reportVoiceError(false);
+    }
+  }, [voice]);
   const [quiet, silence] = useState(false);
   const count = moves.length,
     index = cursor ?? count,
@@ -167,7 +188,7 @@ export function Play({
     reset();
   }
   function play(s: string) {
-    if (learn && preference !== false) changeVoice(true);
+    if (learn && voice) enablePlayback();
     reset();
     if (solo || replay([...moves, s]).isGameOver()) commit(s);
     else propose(s);
@@ -363,6 +384,49 @@ export function Play({
   }
   if (demo.active) arrows = scene?.arrow ? [scene.arrow] : [];
   if (counter) arrows = [route(counter.from, counter.to, "attack")];
+  const visual =
+    learn &&
+    !voice &&
+    repeat === undefined &&
+    !error &&
+    !preview &&
+    !candidate &&
+    !end;
+  const example = visual && !!scene && !demo.debating;
+  const reviewing =
+    visual &&
+    !demo.active &&
+    !quiet &&
+    !chosen &&
+    last &&
+    (paused || ready || !live);
+  const lesson = reviewing ? describe(last, color) : undefined;
+  const notes: Phrase[] = lesson ? [...lesson.phrases] : selected ? intro : [];
+  if (
+    lesson &&
+    ready &&
+    target?.attack &&
+    !game.inCheck() &&
+    !notes.some(
+      (p) => p.arrow?.from === target.attack && p.arrow?.to === target.square,
+    )
+  )
+    notes.push({
+      text: threat,
+      arrow: route(target.attack, target.square, "attack"),
+    });
+  const pages = steps(notes);
+  const current = Math.min(step, Math.max(0, pages.length - 1));
+  const page = pages[current];
+  const manual = visual && !demo.active && !!page;
+  if (manual) {
+    arrows = showGuides && page.arrow ? [page.arrow] : [];
+    mark = undefined;
+  }
+  const nextStep = example
+    ? demo.next
+    : () => setStep((current + 1) % pages.length);
+  const tap = example || (manual && !ready && current < pages.length - 1);
   const score = game.isCheckmate()
     ? mine
       ? color === "w"
@@ -508,6 +572,8 @@ export function Play({
                     : undefined
               }
               mark={demo.active ? scene?.mark : ready ? mark : undefined}
+              advance={tap ? nextStep : undefined}
+              spotlight={manual || example ? arrows[0] : undefined}
               arrows={arrows}
               repeat={repeat}
               assist={learn}
@@ -515,7 +581,10 @@ export function Play({
                 if (demo.active) return;
                 setRepeat(undefined);
                 choose(s);
-                if (s) silence(false);
+                if (s) {
+                  silence(false);
+                  if (voice && learn) enablePlayback();
+                }
               }}
             />
           </div>
@@ -533,6 +602,34 @@ export function Play({
         </div>
         <aside>
           <section className={paused ? "mentor paused" : "mentor"}>
+            {(manual || example) && (
+              <VisualGuide
+                title={
+                  example
+                    ? scene.stage === "focus"
+                      ? "Mirá esta pieza"
+                      : scene.stage === "move"
+                        ? "Mi jugada"
+                        : "Una respuesta posible"
+                    : selected
+                      ? "Una opción"
+                      : !live
+                        ? "Revisión de la partida"
+                        : last?.color === color
+                          ? "Tu jugada"
+                          : "Jugada del rival"
+                }
+                text={example ? scene.text : page.text}
+                index={example ? demo.current : current}
+                total={example ? demo.total : pages.length}
+                next={nextStep}
+                back={
+                  example ? demo.back : () => setStep(Math.max(0, current - 1))
+                }
+                tap={tap}
+                demo={example}
+              />
+            )}
             {learn && (ready || preview) && (
               <div ref={demoBox} className="coach-action">
                 {preview ? (
@@ -578,7 +675,7 @@ export function Play({
                         choose(undefined);
                         resetSelection((n) => n + 1);
                         silence(true);
-                        if (preference !== false) changeVoice(true);
+                        if (voice) enablePlayback();
                         demo.start();
                       }}
                     >
@@ -604,7 +701,7 @@ export function Play({
               </div>
             )}
             <div
-              hidden={!!preview}
+              hidden={!!preview || manual || example}
               className={
                 "intro" + (count || chosen || demo.active ? " compact" : "")
               }
@@ -630,10 +727,10 @@ export function Play({
                       : solo
                         ? "Jugar"
                         : "Tu mentor"}
-                {showNotes && (
+                {showNotes && (voice || repeat !== undefined) && (
                   <Narrator
                     onVoiceError={reportVoiceError}
-                    enabled={voice}
+                    enabled={voice && started}
                     set={(v) => {
                       changeVoice(v);
                       if (!demo.active) silence(false);
@@ -667,7 +764,7 @@ export function Play({
                   volvé a activar la voz.
                 </div>
               )}
-              {demo.active ? (
+              {example || manual ? null : demo.active ? (
                 <p className="demo-line" aria-live="polite">
                   <span
                     className={scene && !demo.debating ? "reading-now" : ""}
@@ -770,7 +867,7 @@ export function Play({
                 )}
               </div>
             )}
-            {!demo.active && !preview && showNotes && index > 0 && (
+            {!demo.active && !preview && showNotes && index > 0 && !visual && (
               <Commentary
                 learn={learn}
                 speaking={speaking}
@@ -785,6 +882,7 @@ export function Play({
                   learn && !candidate && visible ? reviewMove : undefined
                 }
                 onRepeat={
+                  voice &&
                   learn &&
                   !candidate &&
                   !error &&
@@ -794,23 +892,32 @@ export function Play({
                 }
               />
             )}
-            {paused && (
-              <button
-                className="primary continue-turn"
-                onClick={() => {
-                  setRepeat(undefined);
-                  if (preference === true) {
-                    unlock();
-                    setVoice(true);
-                  }
-                  release(match);
-                  const board = boardFrame.current;
-                  if (board && board.getBoundingClientRect().top < 0)
-                    board.scrollIntoView({ block: "center" });
-                }}
-              >
-                Continuar <ChevronRight />
+            {manual && lesson && live && mine && recent.length === 2 && (
+              <button className="review-previous" onClick={() => reviewMove(0)}>
+                Ver mi jugada anterior
               </button>
+            )}
+            {paused && (
+              <>
+                {manual && (
+                  <span className="wait-label">
+                    Cuando estés listo, dejá jugar al rival
+                  </span>
+                )}
+                <button
+                  className="primary continue-turn"
+                  onClick={() => {
+                    setRepeat(undefined);
+                    if (voice && started) unlock();
+                    release(match);
+                    const board = boardFrame.current;
+                    if (board && board.getBoundingClientRect().top < 0)
+                      board.scrollIntoView({ block: "center" });
+                  }}
+                >
+                  Continuar <ChevronRight />
+                </button>
+              </>
             )}
             {end && live && count > 1 && (
               <button className="primary replay" onClick={() => jump(1)}>

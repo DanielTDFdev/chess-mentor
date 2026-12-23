@@ -1,4 +1,9 @@
 import { test, expect } from "@playwright/test";
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("mentor:1:narration", "true"),
+  );
+});
 test("Daniela reproduce una grabación y permite recuperar la voz anterior", async ({
   page,
 }) => {
