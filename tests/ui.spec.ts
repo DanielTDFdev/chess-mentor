@@ -1,23 +1,23 @@
+import { finishGuide } from "./finishGuide";
 import { test, expect } from "@playwright/test";
 test.beforeEach(async ({ page }) => {
   await page.goto("./");
 });
-test("motor, pistas, revisión y deshacer", async ({ page }) => {
+test("motor, ayuda, revisión y deshacer", async ({ page }) => {
   const square = (s: string) => page.locator("[data-square=" + s + "]");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBeTruthy();
-  for (let i = 1; i <= 3; i++)
-    await page.locator(".help button").first().click();
-  await page.getByText("Ver solución").click();
-  await expect(page.locator(".arrow")).toBeVisible({ timeout: 15000 });
+  await page.getByText("¿Qué harías vos?").click();
+  await page.getByText("Volver a la partida").click();
   await square("e2").click();
   await square("e4").click();
+  await finishGuide(page);
   await expect(page.locator(".row button")).toHaveCount(2, { timeout: 15000 });
   await page.reload();
-  await page.getByLabel("Anterior").click();
+  await page.getByLabel("Anterior", { exact: true }).click();
   await expect(page.getByText("Revisión de la partida")).toBeVisible();
   await page.getByLabel("Última").click();
   await page.getByText("Deshacer").click();
@@ -62,19 +62,22 @@ test("arrastre y PWA sin conexión", async ({
   await page
     .locator("[data-square=d2]")
     .dragTo(page.locator("[data-square=d4]"));
+  await finishGuide(page);
   await expect(page.locator(".row button")).toHaveCount(2, { timeout: 15000 });
 });
 test("toques en pantalla y respuesta del motor", async ({ page, hasTouch }) => {
   test.skip(!hasTouch);
   for (const s of ["e2", "e4"])
     await page.locator("[data-square=" + s + "]").tap();
+  await finishGuide(page);
   await expect(page.locator(".row button")).toHaveCount(2, { timeout: 15000 });
 });
 test("deshacer antes de la respuesta cancela la búsqueda", async ({ page }) => {
   await page.locator("[data-square=e2]").click();
   await page.locator("[data-square=e4]").click();
   await page.getByText("Deshacer").click();
-  await page.getByLabel("Mostrar mejor jugada").click();
+  await page.getByText("¿Qué harías vos?").click();
+  await page.locator(".step-next").click({ timeout: 15000 });
   await expect(page.locator(".arrow")).toBeVisible({ timeout: 15000 });
   await expect(page.locator(".row")).toHaveCount(0);
 });

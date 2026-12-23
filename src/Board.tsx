@@ -1,3 +1,5 @@
+import { Arrows } from "./Arrows";
+import type { Arrow } from "./mentor";
 import { useRef, useState, type PointerEvent } from "react";
 import { type Chess, type Color, type Square, SQUARES } from "chess.js";
 import { names, side } from "./chess";
@@ -13,11 +15,32 @@ type Props = {
   orientation: Color;
   play?: (s: string) => void;
   mark?: Square;
-  arrow?: readonly Square[];
+  arrows?: Arrow[];
+  repeat?: number;
+  advance?: () => void;
+  spotlight?: Arrow;
   assist: boolean;
+  animateLast?: boolean;
+  onSelect?: (s?: Square) => void;
 };
-export function Board({ game, orientation, play, mark, arrow, assist }: Props) {
-  const [selected, select] = useState<Square>();
+export function Board({
+  game,
+  orientation,
+  play,
+  mark,
+  arrows = [],
+  repeat,
+  advance,
+  spotlight,
+  assist,
+  animateLast = true,
+  onSelect,
+}: Props) {
+  const [selected, setSelected] = useState<Square>();
+  function select(s?: Square) {
+    setSelected(s);
+    onSelect?.(s);
+  }
   const [promo, promote] = useState("");
   const [drag, setDrag] = useState<{ x: number; y: number }>();
   const start = useRef<{
@@ -53,7 +76,9 @@ export function Board({ game, orientation, play, mark, arrow, assist }: Props) {
     const dest = document
       .elementFromPoint(e.clientX, e.clientY)
       ?.closest("button")?.dataset.square as Square | undefined;
-    if (dest && dest !== a.from) move(dest);
+    // A shorter explanation can shift the board under a stationary pointer.
+    const moved = Math.hypot(e.clientX - a.x, e.clientY - a.y) > 5;
+    if (moved && dest && dest !== a.from) move(dest);
     else if (a.old === a.from && !drag) select(undefined);
     start.current = null;
     setDrag(undefined);
@@ -86,11 +111,12 @@ export function Board({ game, orientation, play, mark, arrow, assist }: Props) {
         const check =
           p?.type === "k" && p.color === game.turn() && game.inCheck();
         const active = selected === s;
-        const animate = last?.to === s && !drag;
+        const animate = animateLast && last?.to === s && !drag;
         return (
           <button
             key={s}
             data-square={s}
+            data-focus={spotlight?.to === s ? spotlight.kind : undefined}
             aria-label={
               s + (p ? " " + names[p.type] + " " + side(p.color) : "")
             }
@@ -107,6 +133,7 @@ export function Board({ game, orientation, play, mark, arrow, assist }: Props) {
             }
             onPointerDown={(e) => down(e, s)}
             onClick={(e) => {
+              if (advance && !play) return advance();
               if (e.detail === 0 && play)
                 game.get(s)?.color === game.turn() ? select(s) : move(s);
             }}
@@ -143,30 +170,7 @@ export function Board({ game, orientation, play, mark, arrow, assist }: Props) {
           </button>
         );
       })}
-      {arrow && (
-        <svg className="arrow" viewBox="0 0 8 8">
-          <defs>
-            <marker
-              id="tip"
-              markerWidth="3"
-              markerHeight="3"
-              orient="auto"
-              refX="2.5"
-              refY="1.5"
-            >
-              <path fill="#f99b23" d="M0 0L3 1.5 0 3Z" />
-            </marker>
-          </defs>
-          <path
-            d={
-              "M" + coord(arrow[0]).join(" ") + "L" + coord(arrow[1]).join(" ")
-            }
-            stroke="#f99b23"
-            strokeWidth=".16"
-            markerEnd="url(#tip)"
-          />
-        </svg>
-      )}
+      {!drag && !promo && <Arrows key={repeat} arrows={arrows} coord={coord} />}
       {promo && (
         <div className="promotion">
           {["q", "r", "b", "n"].map((t) => (

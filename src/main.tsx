@@ -1,10 +1,12 @@
+import { VoiceSettings } from "./VoiceSettings";
+import { modeOf, modeNames, modes, type Mode } from "./mentor";
 import { createRoot } from "react-dom/client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ChessKnight,
   GraduationCap,
   ChartNoAxesColumn,
-  Volume2,
+  Music2,
   VolumeX,
   Settings,
   X,
@@ -16,10 +18,28 @@ import { Academy } from "./Academy";
 import { levels } from "./engine";
 import { lessons, replay, result, side, san } from "./chess";
 import { initial, useSaved, unlock, type Match } from "./storage";
+import { version } from "../package.json";
+
 function App() {
+  const [updateReady, setUpdateReady] = useState(false);
+  useEffect(() => {
+    const service = navigator.serviceWorker;
+    if (!service) return;
+    // The first installation claims this page too. Only announce replacements.
+    let current = service.controller;
+    function changed() {
+      if (current && service.controller && service.controller !== current)
+        setUpdateReady(true);
+      current = service.controller;
+    }
+    service.addEventListener("controllerchange", changed);
+    return () => service.removeEventListener("controllerchange", changed);
+  }, []);
   const [match, save] = useSaved("game", initial),
     [archive, store] = useSaved<Match[]>("archive", []),
     [done, finish] = useSaved<number[]>("done", []);
+  // Older versions persisted true automatically on the first move.
+  const [voice, setVoice] = useSaved("narration", false);
   const [light, theme] = useSaved("light", false),
     [audio, sound] = useSaved("audio", true);
   const [tab, go] = useState(0),
@@ -36,7 +56,12 @@ function App() {
         <div className="bar">
           <strong>
             <img src="./icon.svg" alt="" />
-            Chess <em>Mentor</em>
+            <span className="wordmark">
+              Chaskiboom
+              <small>
+                Chess Tutor <span className="version">v{version}</span>
+              </small>
+            </span>
           </strong>
           <nav>
             {[ChessKnight, GraduationCap, ChartNoAxesColumn].map((Icon, i) => (
@@ -52,13 +77,15 @@ function App() {
           </nav>
           <div className="icons">
             <button
-              aria-label={audio ? "Silenciar" : "Activar sonido"}
+              aria-label={
+                audio ? "Silenciar las piezas" : "Activar sonido de las piezas"
+              }
               onClick={() => {
                 unlock();
                 sound(!audio);
               }}
             >
-              {audio ? <Volume2 /> : <VolumeX />}
+              {audio ? <Music2 /> : <VolumeX />}
             </button>
             <button
               aria-label="Configuración"
@@ -69,6 +96,12 @@ function App() {
           </div>
         </div>
       </header>
+      {updateReady && (
+        <div role="status" className="update-ready">
+          Hay una versión nueva.
+          <button onClick={() => window.location.reload()}>Actualizar</button>
+        </div>
+      )}
       <main>
         <div className="storage">
           No se pudo guardar el progreso en este dispositivo.
@@ -79,6 +112,8 @@ function App() {
             match={match}
             save={save}
             active={!tab}
+            voice={voice}
+            setVoice={setVoice}
             audio={audio}
             newGame={() => {
               edit(match);
@@ -153,14 +188,26 @@ function App() {
                 />
               </label>
               <label>
-                Sonidos
+                Sonido de las piezas
                 <input
                   type="checkbox"
                   checked={audio}
                   onChange={() => sound(!audio)}
                 />
               </label>
-              <p>Chess Mentor · v0.1</p>
+              <label>
+                Voz del tutor
+                <input
+                  type="checkbox"
+                  checked={voice}
+                  onChange={() => {
+                    if (!voice) unlock();
+                    setVoice(!voice);
+                  }}
+                />
+              </label>
+              {voice && <VoiceSettings />}
+              <p>Chaskiboom Chess Tutor · v{version}</p>
               <p>
                 <a href="./credits.html" target="_blank" rel="noreferrer">
                   Licencias y código de Stockfish
@@ -198,17 +245,19 @@ function App() {
                 </select>
               </label>
               <label>
-                Asistencia
+                Modo de juego
                 <select
-                  value={Number(draft.assist)}
+                  value={modeOf(draft)}
                   onChange={(e) =>
-                    edit({ ...draft, assist: e.target.value === "1" })
+                    edit({ ...draft, mode: e.target.value as Mode })
                   }
                 >
-                  <option value="1">Guiada</option>
-                  <option value="0">A pedido</option>
+                  {modeNames.map((name) => (
+                    <option key={name}>{name}</option>
+                  ))}
                 </select>
               </label>
+              <p>{modes[modeOf(draft)]}</p>
               {!!match.moves.length && (
                 <p>La partida actual se guardará en tu historial.</p>
               )}

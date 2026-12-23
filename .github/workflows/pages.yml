@@ -12,6 +12,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: audio/daniela-v8
+          path: recordings
+          sparse-checkout: engine/argentina
+          persist-credentials: false
+      - run: mkdir -p public/engine && cp -r recordings/engine/argentina public/engine/
       - uses: actions/setup-node@v4
         with:
           node-version: 24

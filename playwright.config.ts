@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testMatch: "**/*.spec.ts",
+  reporter: process.env.GITHUB_ACTIONS ? "github" : "list",
   use: { baseURL: "http://127.0.0.1:4180/chess-mentor/" },
   webServer: { command: "node tests/server.mjs", port: 4180 },
   projects: [

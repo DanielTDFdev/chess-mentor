@@ -6,8 +6,8 @@ export default defineConfig({
     VitePWA({
       registerType: "autoUpdate",
       manifest: {
-        name: "Chess Mentor",
-        short_name: "Chess Mentor",
+        name: "Chaskiboom Chess Tutor",
+        short_name: "Chaskiboom",
         lang: "es-AR",
         theme_color: "#0e1116",
         background_color: "#0e1116",
@@ -19,7 +19,20 @@ export default defineConfig({
         })),
       },
       workbox: {
-        globPatterns: ["**/*.{js,css,html,svg,png,woff2,wasm,txt}"],
+        globPatterns: ["**/*.{js,mjs,wav,mp3,css,html,svg,png,woff2,wasm,txt}"],
+        globIgnores: ["**/engine/alex-v1/**", "**/node_modules/**"],
+        runtimeCaching: [
+          {
+            urlPattern: /\/engine\/argentina\/daniela-v8\.bin$/,
+            handler: "CacheFirst",
+            options: { cacheName: "chaskiboom-daniela-v8" },
+          },
+          {
+            urlPattern: /\/engine\/alex-v1\//,
+            handler: "CacheFirst",
+            options: { cacheName: "chaskiboom-alex-v1" },
+          },
+        ],
         maximumFileSizeToCacheInBytes: 9000000,
       },
     }),

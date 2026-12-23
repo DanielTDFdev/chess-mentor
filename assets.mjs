@@ -26,3 +26,34 @@ for (const pkg of [
 }
 copyFileSync("LICENSE", "public/licenses/mentor.txt");
 copyFileSync("node_modules/stockfish/AUTHORS", "public/licenses/authors.txt");
+
+// Standalone synthesis worker. Keep meSpeak's CommonJS sources and notices intact.
+import { readFileSync, writeFileSync } from "node:fs";
+const readVoice = (path) =>
+  readFileSync("node_modules/mespeak/" + path, "utf8");
+writeFileSync(
+  "public/engine/voice.js",
+  `// meSpeak 2.0.2 (GPL), Spanish worker adapter for Chaskiboom. See credits.html.
+const module={exports:{}};
+${readVoice("src/ESpeak.js")}
+const synthesizer=module.exports;
+const require=()=>synthesizer;
+${readVoice("src/index.js")}
+const reader=module.exports;
+reader.loadConfig(${readVoice("src/mespeak_config.json")});
+reader.loadVoice(${readVoice("voices/es-la.json")});
+self.onmessage=({data:{text,id}})=>{
+ const wav=reader.speak(text,{rawdata:true,speed:155});
+ self.postMessage({id,wav},wav?[wav]:[]);
+};
+`,
+);
+await import("./neural.mjs");
+writeFileSync(
+  "public/licenses/onnx.txt",
+  readFileSync("LICENSE", "utf8").replace(
+    /^Copyright.*$/m,
+    "Copyright (c) Microsoft Corporation. All rights reserved.",
+  ),
+);
+await import("./common-voice.mjs");

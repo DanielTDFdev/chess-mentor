@@ -1,13 +1,16 @@
 # Hoja de ruta
 
-| Área | Estado v0.1 | Pendiente |
+| Área | Estado v0.8.0 | Pendiente |
 | --- | --- | --- |
-| Partida asistida | Disponible con tres dificultades, dos modos de asistencia, promoción, historial y deshacer | Ajustar dificultad con sesiones de principiantes |
-| Tutor | Básico, con tres pistas, solución, alertas y preguntas | Explicar variantes, sacrificios y errores recurrentes |
+| Actualizaciones | Versión visible en la cabecera y aviso para recargar | Verificar en dispositivos físicos |
+| Voz | Narración opcional apagada al iniciar, Daniela con comentarios según la jugada y Alex opcional con IA local, muestra, frases frecuentes preparadas y respaldo | Validar la pronunciación de las grabaciones con oyentes argentinos |
+| Partida asistida | Disponible con tres dificultades, modos Aprender, Practicar y Jugar, ejemplos paso a paso en el tablero, avance único durante la pausa, defensas explicadas, ventaja de material, promoción, historial con teclado y deshacer | Ajustar dificultad con sesiones de principiantes |
+| Debate | Botón destacado para probar respuestas rivales en el tablero, preguntas de captura y comparación local con Stockfish | Ampliar las preguntas a planes y defensas |
+| Tutor | Explicación en lenguaje cotidiano de ambos bandos con flechas, voz con respaldo local y una flecha y texto resaltado por frase y repetición por jugada, avisos de práctica sin puntajes ni notación y revisión final | Explicar variantes, sacrificios y errores recurrentes |
 | Academia | Cuatro ejercicios sobre defensa, centro, horquilla y mate en una | Completar las ocho etapas, incluida estrategia y competición sin ayuda |
 | Aperturas | Pendiente | Italiana, española, Londres, gambito de dama, siciliana, francesa y Caro-Kann |
 | Táctica | Ejemplo de horquilla y mate en una | Banco de ataques dobles, clavadas, enfiladas, descubiertos, piezas sueltas, sacrificios y mates en dos y tres |
 | Finales | Pendiente | Dama, torre, oposición, promoción, peones y torres |
 | Análisis | Revisión de la partida activa | PGN, variantes y clasificación de errores y oportunidades |
 | Progreso | Registro local de partidas y lecciones completadas | Diagnóstico, estadísticas por habilidad, recomendaciones y estimación orientativa diferenciada del ELO oficial |
-| Distribución | PWA y flujo de Pages configurados | Confirmar publicación y validar Safari en iPhone y Android físicos |
+| Distribución | PWA y flujo de Pages configurados | Automatizar publicación desde main y validar Safari en iPhone y Android físicos |
