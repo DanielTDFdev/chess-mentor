@@ -23,8 +23,35 @@ jobs:
           const b=await chromium.launch({channel:'chrome'})
           try {
             for(const device of ['Desktop Chrome','Pixel 5']){
+              const silent=await b.newPage({...devices[device]})
+              const downloads=[]
+              silent.on("request",req=>{if(req.url().includes("daniela-v8.bin"))downloads.push(req.url())})
+              await silent.addInitScript(()=>localStorage.setItem("mentor:1:voice","true"))
+              await silent.goto('https://danieltdfdev.github.io/chess-mentor/')
+              await silent.getByLabel("Configuración").click()
+              assert.equal(await silent.getByLabel("Voz del tutor").isChecked(),false)
+              await silent.getByLabel("Cerrar").click()
+              await silent.locator(".show-me").click()
+              await silent.locator("[data-demo=focus]").waitFor()
+              await silent.waitForTimeout(1900)
+              assert.equal(await silent.locator("[data-demo=focus]").count(),1)
+              const touch=async square=>device==="Pixel 5"?square.tap():square.click()
+              await touch(silent.locator("[data-square=a5]"))
+              await silent.locator("[data-demo=move] .guide-solution").waitFor()
+              await silent.locator(".show-me").click()
+              for(const square of ["e2","e4"]) await touch(silent.locator("[data-square="+square+"]"))
+              await silent.locator(".continue-turn").waitFor()
+              await touch(silent.locator("[data-square=e4]"))
+              await silent.locator("[data-square=d5][data-focus=cover]").waitFor()
+              assert.match(await silent.locator(".visual-guide p").innerText(),/centro/)
+              assert.equal(await silent.locator(".row button").count(),1)
+              await silent.locator(".continue-turn").click()
+              await silent.locator(".row button").nth(1).waitFor()
+              assert.equal(downloads.length,0)
+              await silent.close()
               const ar=await b.newPage({...devices[device]})
               await ar.addInitScript(()=>{
+                localStorage.setItem("mentor:1:narration","true")
                 const start=AudioBufferSourceNode.prototype.start
                 AudioBufferSourceNode.prototype.start=function(...args){
                   const a=this.buffer
@@ -52,6 +79,7 @@ jobs:
               await ar.close()
               const alex=await b.newPage({...devices[device]})
               await alex.addInitScript(()=>{
+                localStorage.setItem("mentor:1:narration","true")
                 let last=0;window.gaps=[]
                 const start=AudioBufferSourceNode.prototype.start
                 AudioBufferSourceNode.prototype.start=function(...args){
@@ -66,7 +94,7 @@ jobs:
                 }
               })
               await alex.goto('https://danieltdfdev.github.io/chess-mentor/')
-              assert.equal(await alex.locator(".wordmark .version").innerText(),"v0.6.4")
+              assert.equal(await alex.locator(".wordmark .version").innerText(),"v0.7.0")
               await alex.getByLabel('Configuración').click()
               await alex.locator('.alex audio').evaluate(async a=>{await a.play();a.pause()})
               await alex.getByText(/Usar a Alex/).click()
@@ -81,6 +109,7 @@ jobs:
               await alex.close()
               const audio=await b.newPage({...devices[device]})
               await audio.addInitScript(()=>{
+                localStorage.setItem("mentor:1:narration","true")
                 localStorage.setItem("mentor:1:daniela","no")
                 Object.defineProperty(window,'speechSynthesis',{value:undefined})
                 const start=AudioBufferSourceNode.prototype.start
@@ -96,6 +125,7 @@ jobs:
               await audio.close()
               const p=await b.newPage({...devices[device]})
               await p.addInitScript(()=>{
+                localStorage.setItem("mentor:1:narration","true")
                 localStorage.setItem("mentor:1:daniela","no")
                 Object.defineProperty(window,'speechSynthesis',{value:{
                   speak(u){window.phrase=u;u.onstart?.();if(document.querySelector('[data-demo]'))setTimeout(()=>u.onend?.(),200)},cancel(){window.phrase=null}
@@ -147,11 +177,11 @@ jobs:
                 if(s==='e2'){
                   await p.locator('.cell i').first().waitFor()
                   assert.deepEqual(await grid(),before)
-                  assert.equal(await p.locator('[data-from=e4][data-to=d5]').getAttribute('data-kind'),'cover')
+                  await p.locator('[data-from=e2][data-to=e4]').waitFor()
                 }
               }
               assert.match(await p.locator('.wordmark').innerText(),/Chaskiboom/)
-              assert.equal(await p.locator('.wordmark small').innerText(),'Chess Tutor v0.6.4')
+              assert.equal(await p.locator('.wordmark small').innerText(),'Chess Tutor v0.7.0')
               const next=p.getByRole('button',{name:'Continuar',exact:true})
               await next.waitFor()
               await p.reload()
