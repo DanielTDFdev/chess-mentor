@@ -161,3 +161,15 @@ export const lessons = [
     why: "La torre controla toda la fila y los peones bloquean las salidas.",
   },
 ];
+
+// Count pieces still on the board so promotions and en passant are included.
+export function materialBalance(game: Chess) {
+  const values = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+  return game
+    .board()
+    .flat()
+    .reduce(
+      (sum, p) => (p ? sum + (p.color === "w" ? 1 : -1) * values[p.type] : sum),
+      0,
+    );
+}

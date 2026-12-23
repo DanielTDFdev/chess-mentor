@@ -1,6 +1,6 @@
 # Chaskiboom Chess Tutor
 
-Tutor de ajedrez en castellano argentino. La v0.7.2 permite practicar contra Stockfish, ver una demostración y resolver cuatro lecciones. Funciona en el navegador sin cuentas, claves ni servidor de aplicación.
+Tutor de ajedrez en castellano argentino. La v0.8.0 permite practicar contra Stockfish, ver una demostración y resolver cuatro lecciones. Funciona en el navegador sin cuentas, claves ni servidor de aplicación.
 
 La versión que estás usando aparece junto a Chess Tutor y en Configuración. Cuando el navegador activa una actualización con la app abierta, tocá **Actualizar** para cargarla cuando quieras.
 
@@ -18,7 +18,9 @@ Abrí la dirección que imprime Vite o entrá a [Chaskiboom Chess Tutor](https:/
 ## Modos
 
 - **Aprender** se activa al empezar por primera vez y al recuperar partidas de la versión anterior. Tocá una pieza para explorar un destino legal. Después de cada jugada tuya, el rival espera. Tocá **Continuar** para avanzar una explicación por vez. En el último paso, el mismo botón dice **Dar turno al rival**. Solo entonces, al tocarlo, responde el rival. La pausa se conserva al recargar. Si jugás con negras, las blancas abren automáticamente. Cada paso muestra una frase y señala una casilla. También podés avanzar tocando el tablero durante la pausa, sin darle el turno al rival. La flecha hacia atrás repite el paso anterior. En tu turno, el tablero queda libre para jugar.
-- **Practicar** explica qué podría pasar en palabras cotidianas, sin puntajes ni códigos de jugadas. Cuando aparece **Ver la amenaza**, podés explorar la respuesta en el tablero sin cambiar la partida. Podés volver a pensar o confirmar la jugada.
+- **Practicar** explica qué podría pasar en palabras cotidianas, sin puntajes ni códigos de jugadas. Cuando aparece **Ver la amenaza**, podés explorar la respuesta en el tablero sin cambiar la partida. Con **Ver cómo defenderme** podés ver una respuesta y por qué sirve. Si ya sería mate, el tutor busca cómo evitarlo antes. Si no encuentra una defensa clara, te lo avisa.
+
+Junto a las capturas, un **+3** indica que ese lado tiene tres puntos más de material en la posición mostrada del historial. El peón vale 1, el alfil y el caballo 3, la torre 5 y la dama 9. En caso de empate se oculta el número.
 - **Jugar** oculta las sugerencias, los destinos legales y la evaluación. Cuando termine la partida, elegí **Revisar desde la primera jugada** y avanzá con las flechas del historial.
 
 En tu turno, tocá **¿Qué harías vos?**. El profesor señala la pieza, muestra su jugada y una respuesta posible del rival en el mismo tablero. Después vuelve a la posición original sin guardar los movimientos del ejemplo. Podés cortar la demostración con **Volver a la partida** o la tecla Escape. Con la voz apagada, cada paso espera tu toque. **Terminar ejemplo** restaura la posición. Con la voz activada, el ejemplo avanza al ritmo de la narración.

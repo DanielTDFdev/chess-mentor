@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## 0.8.0
+
+- En Practicar, **Ver cómo defenderme** muestra una respuesta o una forma de prevenir el mate. Las flechas y el ejemplo no modifican la partida.
+- El lado que tiene más material muestra la diferencia junto a las capturas. Se cuentan las piezas en el tablero para incluir promociones y respetar el historial.
+
 ## 0.7.2
 
 - Practicar explica los riesgos desde el punto de vista del jugador. El puntaje se usa internamente para decidir cuándo avisar.

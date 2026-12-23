@@ -102,7 +102,11 @@ test("Practicar explica el peligro en el tablero sin puntajes ni notación y per
         const score = first ? 0 : 310;
         first = false;
         for (const data of [
-          "info score cp " + score + " pv " + best,
+          "info score cp " +
+            score +
+            " pv " +
+            best +
+            (best === "d8h4" ? " g2g3" : ""),
           "bestmove " + best,
         ])
           this.dispatchEvent(new MessageEvent("message", { data }));
@@ -121,9 +125,38 @@ test("Practicar explica el peligro en el tablero sin puntajes ni notación y per
   await expect(page.locator("[data-from=c5][data-to=f2]")).toBeVisible();
   await expect(page.locator("[data-from=h4][data-to=f2]")).toBeVisible();
   await expect(page.locator(".row button")).toHaveCount(4);
+  await page.getByText("Ver cómo defenderme").click();
+  await expect(advice).toContainText("ya no puede llegar");
+  await expect(page.locator("[data-from=g2][data-to=g3]")).toBeVisible();
+  await expect(page.locator("[data-square=h4] .piece")).toBeVisible();
+  await expect(page.locator(".row button")).toHaveCount(4);
+  await expect(page.locator(".material")).toHaveCount(0);
   await page.getByText("Volver a mi idea").click();
   await expect(page.locator("[data-square=d8] .piece")).toBeVisible();
   await page.getByText("Pensarlo de nuevo").click();
   await expect(page.locator("[data-square=d2] .piece")).toBeVisible();
   await expect(page.locator(".arrow")).toHaveCount(0);
+});
+
+test("el +3 acompaña las capturas, el giro y la revisión sin sumar dos veces", async ({
+  page,
+}) => {
+  await position(page, "Jugar", [
+    "e2e4",
+    "e7e5",
+    "g1f3",
+    "b8c6",
+    "f1b5",
+    "a7a6",
+    "b5c6",
+    "d7c6",
+  ]);
+  await expect(page.locator(".material")).toHaveCount(0);
+  await page.getByLabel("Anterior", { exact: true }).click();
+  const own = page.locator(".player").filter({ hasText: "Vos" });
+  await expect(own.locator(".taken .material")).toHaveText("+3");
+  await page.getByText("Girar tablero").click();
+  await expect(own.locator(".material")).toHaveText("+3");
+  await page.getByLabel("Última").click();
+  await expect(page.locator(".material")).toHaveCount(0);
 });

@@ -1,3 +1,4 @@
+import { defenseFor, type Defense } from "./defense";
 import { steps } from "./visual";
 import { VisualGuide } from "./VisualGuide";
 import { describe, type Advice } from "./mentor";
@@ -27,7 +28,15 @@ import {
 import { type Color, type Square } from "chess.js";
 import { Board, Piece } from "./Board";
 import { Engine, levels, type Analysis } from "./engine";
-import { names, replay, result, risks, san, side } from "./chess";
+import {
+  materialBalance,
+  names,
+  replay,
+  result,
+  risks,
+  san,
+  side,
+} from "./chess";
 import { sound, unlock, type Match } from "./storage";
 import type { Dispatch, SetStateAction } from "react";
 
@@ -59,7 +68,8 @@ export function Play({
   const [boardReset, resetSelection] = useState(0);
   const [chosen, choose] = useState<Square>();
   const [candidate, propose] = useState("");
-  const [showDanger, reveal] = useState(false);
+  const [view, reveal] = useState<"idea" | "danger" | "defense">("idea");
+  const [defense, suggestDefense] = useState<Defense>();
   const [warning, warn] = useState<Advice>();
   const [flip, rotate] = useState(false),
     [cursor, seek] = useState<number>(),
@@ -133,6 +143,19 @@ export function Play({
           if (signal.aborted) return;
           const message = caution(m, a, next, mode);
           if (message) {
+            if (mode === "Practicar") {
+              const reply = message.reply;
+              let continuation =
+                next.line[0] === reply.lan ? next.line[1] : undefined;
+              if (!continuation && message.danger) {
+                const follow = await sf
+                  .search(reply.after, signal)
+                  .catch(() => undefined);
+                if (signal.aborted) return;
+                continuation = follow?.best;
+              }
+              suggestDefense(defenseFor(m, message, a.best, continuation));
+            }
             warn(message);
           } else commit(candidate);
         }
@@ -162,7 +185,8 @@ export function Play({
     choose(undefined);
     propose("");
     warn(undefined);
-    reveal(false);
+    reveal("idea");
+    suggestDefense(undefined);
   }
   function jump(i: number) {
     if (chosen) resetSelection((n) => n + 1);
@@ -199,11 +223,13 @@ export function Play({
 
     reset();
   }
-  const danger = showDanger ? warning?.danger : undefined;
+  const danger = view === "danger" ? warning?.danger : undefined;
+  const defending = view === "defense" ? defense : undefined;
   const preview =
     warning && candidate
       ? replay(
-          danger ? [candidate, warning.reply.lan] : [candidate],
+          defending?.line ??
+            (danger ? [candidate, warning.reply.lan] : [candidate]),
           game.fen(),
         )
       : undefined;
@@ -393,9 +419,8 @@ export function Play({
   }
   if (demo.active) arrows = scene?.arrow ? [scene.arrow] : [];
   if (warning)
-    arrows = danger?.arrows ?? [
-      route(warning.reply.from, warning.reply.to, "attack"),
-    ];
+    arrows = defending?.arrows ??
+      danger?.arrows ?? [route(warning.reply.from, warning.reply.to, "attack")];
   const visual =
     learn &&
     !voice &&
@@ -492,7 +517,9 @@ export function Play({
     : end
       ? 0
       : (analyzed?.score ?? 0);
+  const balance = materialBalance(shown);
   function player(c: Color) {
+    const advantage = c === "w" ? balance : -balance;
     const me = c === color;
     return (
       <div className="player">
@@ -502,12 +529,23 @@ export function Play({
         <strong>{me ? "Vos" : "Stockfish"}</strong>
         {!me && <small>{levels[level]}</small>}
         <div className="taken">
-          {history
-            .slice(0, index)
-            .filter((m) => m.color === c && m.captured)
-            .map((m, i) => (
-              <Piece key={i} id={(c === "w" ? "b" : "w") + m.captured} />
-            ))}
+          <span className="captures">
+            {history
+              .slice(0, index)
+              .filter((m) => m.color === c && m.captured)
+              .map((m, i) => (
+                <Piece key={i} id={(c === "w" ? "b" : "w") + m.captured} />
+              ))}
+          </span>
+          {advantage > 0 && (
+            <strong
+              className="material"
+              title="Ventaja de material · Peón 1, caballo y alfil 3, torre 5, dama 9"
+              aria-label={side(c) + " con ventaja de material de " + advantage}
+            >
+              +{advantage}
+            </strong>
+          )}
         </div>
         <span className="color">
           <i className={c} />
@@ -669,26 +707,50 @@ export function Play({
                 {preview && warning ? (
                   <div className="inline-warning" role="alert">
                     <strong>
-                      {danger
-                        ? "Posible respuesta del rival"
-                        : "Antes de mover"}
+                      {view === "defense"
+                        ? !defending
+                          ? "Tu defensa"
+                          : defending.instead
+                            ? "Para evitarlo, cambiá tu jugada"
+                            : "Después de su respuesta"
+                        : danger
+                          ? "Posible respuesta del rival"
+                          : "Antes de mover"}
                     </strong>
-                    <p>{danger?.text ?? warning.text}</p>
+                    <p>
+                      {view === "defense" && !defense
+                        ? "No encontré una defensa clara para esta jugada. Probá otra idea."
+                        : (defending?.text ?? danger?.text ?? warning.text)}
+                    </p>
                     {warning.danger && (
                       <button
                         className="show-danger"
-                        aria-pressed={!!danger}
-                        onClick={() => reveal(!danger)}
+                        onClick={() => reveal(danger ? "idea" : "danger")}
                       >
                         {danger ? "Volver a mi idea" : "Ver la amenaza"}
                       </button>
                     )}
+                    {mode === "Practicar" && (defense || warning.danger) && (
+                      <button
+                        className="show-defense"
+                        onClick={() =>
+                          reveal(view === "defense" ? "idea" : "defense")
+                        }
+                      >
+                        {view === "defense"
+                          ? "Volver a mi idea"
+                          : "Ver cómo defenderme"}
+                      </button>
+                    )}
+
                     <button className="primary" onClick={reset}>
-                      Pensarlo de nuevo
+                      {defending ? "Volver al tablero" : "Pensarlo de nuevo"}
                     </button>
-                    <button onClick={() => commit(candidate)}>
-                      Jugar igual
-                    </button>
+                    {view !== "defense" && (
+                      <button onClick={() => commit(candidate)}>
+                        Jugar igual
+                      </button>
+                    )}
                   </div>
                 ) : (
                   <>

@@ -287,7 +287,7 @@ export function describe(m: Move, color: Color) {
 export type Advice = {
   text: string;
   reply: Move;
-  danger?: { text: string; arrows: Arrow[] };
+  danger?: { text: string; arrows: Arrow[]; mate?: boolean };
 };
 
 // Look for an immediate threat, not a forced win. Passing is only a probe.
@@ -399,7 +399,7 @@ function practiceAdvice(m: Move, reply: Move): Advice {
         " Si no frenás el ataque, su " +
         attacker +
         " podría darte jaque mate en la jugada siguiente.",
-      danger: { text: detail, arrows },
+      danger: { text: detail, arrows, mate: true },
     };
   }
   if (reply.captured) {
