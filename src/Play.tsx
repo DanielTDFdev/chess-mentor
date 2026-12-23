@@ -1,6 +1,6 @@
 import { steps } from "./visual";
 import { VisualGuide } from "./VisualGuide";
-import { describe } from "./mentor";
+import { describe, type Advice } from "./mentor";
 import { useDemo } from "./useDemo";
 import { distinct, moveGuides, opening } from "./guides";
 import { route, type Arrow, type Phrase } from "./mentor";
@@ -59,8 +59,8 @@ export function Play({
   const [boardReset, resetSelection] = useState(0);
   const [chosen, choose] = useState<Square>();
   const [candidate, propose] = useState("");
-  const [response, setResponse] = useState("");
-  const [warning, warn] = useState("");
+  const [showDanger, reveal] = useState(false);
+  const [warning, warn] = useState<Advice>();
   const [flip, rotate] = useState(false),
     [cursor, seek] = useState<number>(),
     [analysis, report] = useState<Analysis>(),
@@ -134,7 +134,6 @@ export function Play({
           const message = caution(m, a, next, mode);
           if (message) {
             warn(message);
-            setResponse(next.best);
           } else commit(candidate);
         }
         return;
@@ -162,8 +161,8 @@ export function Play({
     silence(false);
     choose(undefined);
     propose("");
-    warn("");
-    setResponse("");
+    warn(undefined);
+    reveal(false);
   }
   function jump(i: number) {
     if (chosen) resetSelection((n) => n + 1);
@@ -200,13 +199,23 @@ export function Play({
 
     reset();
   }
+  const danger = showDanger ? warning?.danger : undefined;
   const preview =
-    learn && warning && candidate && response
-      ? replay([candidate], game.fen())
+    warning && candidate
+      ? replay(
+          danger ? [candidate, warning.reply.lan] : [candidate],
+          game.fen(),
+        )
       : undefined;
-  const counter = preview
-    ? replay([response], preview.fen()).history({ verbose: true })[0]
-    : undefined;
+  useEffect(() => {
+    if (!warning || !active) return;
+    function cancel(event: KeyboardEvent) {
+      if (event.key === "Escape" && !document.querySelector("dialog[open]"))
+        reset();
+    }
+    window.addEventListener("keydown", cancel);
+    return () => window.removeEventListener("keydown", cancel);
+  });
   const ready = active && live && !end && mine && !error && !candidate;
   const demo = useDemo(
     moves,
@@ -383,7 +392,10 @@ export function Play({
       a && arrows.some((g) => g.from === a.from && g.to === a.to) ? [a] : [];
   }
   if (demo.active) arrows = scene?.arrow ? [scene.arrow] : [];
-  if (counter) arrows = [route(counter.from, counter.to, "attack")];
+  if (warning)
+    arrows = danger?.arrows ?? [
+      route(warning.reply.from, warning.reply.to, "attack"),
+    ];
   const visual =
     learn &&
     !voice &&
@@ -506,27 +518,6 @@ export function Play({
   }
   return (
     <>
-      {warning && candidate && active && !learn && (
-        <dialog
-          className="warning"
-          aria-label="Antes de mover"
-          ref={(d) => {
-            if (d && !d.open) d.showModal();
-          }}
-          onCancel={reset}
-        >
-          <h2>Antes de mover</h2>
-          <p>
-            Si movés tu {names[game.get(candidate.slice(0, 2) as Square)!.type]}
-            …
-          </p>
-          <p>{warning}</p>
-          <button className="primary" onClick={reset}>
-            Pensarlo de nuevo
-          </button>
-          <button onClick={() => commit(candidate)}>Jugar igual</button>
-        </dialog>
-      )}
       <div className="heading">
         <h1>{solo ? "Partida libre" : "Partida asistida"}</h1>
         <span className="status">
@@ -615,7 +606,7 @@ export function Play({
               }
               mark={demo.active ? scene?.mark : ready ? mark : undefined}
               advance={tap ? nextStep : undefined}
-              spotlight={manual || example ? arrows[0] : undefined}
+              spotlight={manual || example || preview ? arrows[0] : undefined}
               arrows={arrows}
               repeat={repeat}
               assist={learn}
@@ -673,12 +664,25 @@ export function Play({
                 demo={example}
               />
             )}
-            {learn && (ready || preview) && (
+            {((learn && ready) || preview) && (
               <div ref={demoBox} className="coach-action">
-                {preview ? (
+                {preview && warning ? (
                   <div className="inline-warning" role="alert">
-                    <strong>Antes de mover</strong>
-                    <p>{warning}</p>
+                    <strong>
+                      {danger
+                        ? "Posible respuesta del rival"
+                        : "Antes de mover"}
+                    </strong>
+                    <p>{danger?.text ?? warning.text}</p>
+                    {warning.danger && (
+                      <button
+                        className="show-danger"
+                        aria-pressed={!!danger}
+                        onClick={() => reveal(!danger)}
+                      >
+                        {danger ? "Volver a mi idea" : "Ver la amenaza"}
+                      </button>
+                    )}
                     <button className="primary" onClick={reset}>
                       Pensarlo de nuevo
                     </button>

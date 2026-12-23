@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## 0.7.2
+
+- Practicar explica los riesgos desde el punto de vista del jugador. El puntaje se usa internamente para decidir cuándo avisar.
+- El aviso deja visible el tablero y permite explorar amenazas de mate o ataques a piezas sin guardar la variante.
+
 ## 0.7.1
 
 - Un único botón avanza la explicación visual y, en el último paso, ofrece darle el turno al rival. Así se evita saltar la guía por error.

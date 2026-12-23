@@ -58,16 +58,10 @@ for (const mode of ["Aprender", "Practicar"]) {
     async ({ page }) => {
       await position(page, mode, ["f2f3", "e7e5"]);
       await move(page, "g2", "g4");
-      await expect(
-        mode === "Aprender"
-          ? page.locator(".inline-warning")
-          : page.getByRole("dialog"),
-      ).toContainText("mate", {
+      await expect(page.locator(".inline-warning")).toContainText("mate", {
         timeout: 15000,
       });
-      await expect(page.locator(".frame .arrow .guide-attack")).toHaveCount(
-        mode === "Aprender" ? 1 : 0,
-      );
+      await expect(page.locator(".frame .arrow .guide-attack")).toHaveCount(1);
       await page.getByText("Pensarlo de nuevo").click();
       await expect(page.locator(".row button")).toHaveCount(2);
       await move(page, "g2", "g4");
@@ -94,4 +88,42 @@ test("Jugar oculta ayuda hasta el final y habilita revisión", async ({
   await expect(page.locator(".own")).toContainText("e2 → e4");
   await page.getByLabel("Siguiente").click();
   await expect(page.locator(".opponent")).toContainText("e7 → e5");
+});
+
+test("Practicar explica el peligro en el tablero sin puntajes ni notación y permite volver", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const post = Worker.prototype.postMessage;
+    let first = true;
+    Worker.prototype.postMessage = function (msg) {
+      if (msg === "go depth 10") {
+        const best = first ? "g1f3" : "d8h4";
+        const score = first ? 0 : 310;
+        first = false;
+        for (const data of [
+          "info score cp " + score + " pv " + best,
+          "bestmove " + best,
+        ])
+          this.dispatchEvent(new MessageEvent("message", { data }));
+      } else post.call(this, msg);
+    };
+  });
+  await position(page, "Practicar", ["e2e4", "e7e5", "b1c3", "f8c5"]);
+  await move(page, "d2", "d3");
+  const advice = page.locator(".inline-warning");
+  await expect(advice).toContainText("jaque mate");
+  await expect(advice).not.toContainText(/puntos|motor|[a-h][1-8]|\d/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.locator("[data-from=d8][data-to=h4]")).toBeVisible();
+  await page.getByText("Ver la amenaza").click();
+  await expect(advice).toContainText("el alfil rival protege esa casilla");
+  await expect(page.locator("[data-from=c5][data-to=f2]")).toBeVisible();
+  await expect(page.locator("[data-from=h4][data-to=f2]")).toBeVisible();
+  await expect(page.locator(".row button")).toHaveCount(4);
+  await page.getByText("Volver a mi idea").click();
+  await expect(page.locator("[data-square=d8] .piece")).toBeVisible();
+  await page.getByText("Pensarlo de nuevo").click();
+  await expect(page.locator("[data-square=d2] .piece")).toBeVisible();
+  await expect(page.locator(".arrow")).toHaveCount(0);
 });

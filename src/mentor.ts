@@ -6,11 +6,12 @@ import {
   type Color,
   type PieceSymbol,
 } from "chess.js";
-import { names, san, risks } from "./chess.ts";
+import { names } from "./chess.ts";
 import type { Analysis } from "./engine.ts";
 
 export const modes = {
-  Aprender: "Te explico cada jugada. Tu oponente espera a que toques Continuar.",
+  Aprender:
+    "Te explico cada jugada. Tu oponente espera a que toques Continuar.",
   Practicar: "Te aviso solo si una jugada puede costarte mucho.",
   Jugar: "Jugás sin ayuda. Cuando termine la partida, la revisamos juntos.",
 };
@@ -283,7 +284,204 @@ export function describe(m: Move, color: Color) {
     ...annotate(m, color),
   };
 }
-export function caution(m: Move, base: Analysis, next: Analysis, mode: Mode) {
+export type Advice = {
+  text: string;
+  reply: Move;
+  danger?: { text: string; arrows: Arrow[] };
+};
+
+// Look for an immediate threat, not a forced win. Passing is only a probe.
+// Confirm that the same mate actually occurs after a legal intervening move.
+function mateThreat(position: Chess) {
+  if (position.isGameOver() || position.inCheck()) return;
+  const probe = new Chess(position.fen());
+  probe.move("--");
+  const threats = probe
+    .moves({ verbose: true })
+    .filter((m) => m.san.endsWith("#"));
+  if (!threats.length) return;
+  for (const defense of position.moves({ verbose: true })) {
+    const after = new Chess(defense.after);
+    if (after.isGameOver()) continue;
+    const replies = after.moves({ verbose: true });
+    const mate = threats.find((t) =>
+      replies.some((r) => r.lan === t.lan && r.san.endsWith("#")),
+    );
+    if (mate) return mate;
+  }
+}
+
+function practiceAdvice(m: Move, reply: Move): Advice {
+  const after = new Chess(reply.after);
+  const enemy = names[reply.piece];
+  const start =
+    m.piece === "p" && !m.captured
+      ? "Si avanzás el peón, "
+      : "Si movés tu " + names[m.piece] + ", ";
+  if (after.isDraw())
+    return {
+      reply,
+      text: "Con esta respuesta, tu oponente podría empatar la partida.",
+    };
+  if (after.inCheck()) {
+    const check = reply.captured
+      ? "capturar tu " + names[reply.captured] + " y darte jaque"
+      : "darte jaque";
+    return {
+      reply,
+      text:
+        start +
+        "tu oponente puede " +
+        check +
+        ". Tendrías que proteger a tu rey antes de seguir con tu plan.",
+    };
+  }
+  const proposed = new Chess(m.after);
+  const before = new Chess(m.before);
+  const opened = proposed
+    .attackers(reply.from, m.color)
+    .find(
+      (from) =>
+        from !== m.to && !before.attackers(reply.from, m.color).includes(from),
+    );
+  const intro = opened
+    ? start +
+      "le abrís paso a tu " +
+      names[proposed.get(opened)!.type] +
+      " para atacar " +
+      ("a " + piece(reply.piece)).replace(/^a el /, "al ") +
+      " rival. "
+    : "";
+  const mate = mateThreat(after);
+  if (mate) {
+    const arrows = [route(mate.from, mate.to, "attack")];
+    const attacker = names[mate.piece];
+    let detail =
+      "La flecha roja muestra dónde " +
+      piece(mate.piece) +
+      " rival podría darte mate.";
+    const end = new Chess(mate.after);
+    const support = end
+      .attackers(mate.to, reply.color)
+      .find((s) => after.get(s)?.color === reply.color);
+    if (support) {
+      arrows.push(route(support, mate.to, "cover"));
+      const king = end
+        .board()
+        .flat()
+        .find((p) => p?.type === "k" && p.color === m.color)!;
+      const adjacent = end.attackers(mate.to, m.color).includes(king.square);
+      detail += adjacent
+        ? " Tu rey no podría capturar " +
+          piece(mate.promotion ?? mate.piece).replace(/^el /, "al ") +
+          " porque " +
+          piece(end.get(support)!.type) +
+          " rival protege esa casilla."
+        : " La flecha azul muestra cómo " +
+          piece(end.get(support)!.type) +
+          " rival protege esa casilla.";
+    }
+    const escape =
+      intro && !reply.captured && !after.isAttacked(reply.to, m.color);
+    const approach = escape
+      ? intro +
+        "Pero " +
+        piece(reply.piece) +
+        " puede escapar hacia la casilla marcada."
+      : start +
+        "tu oponente puede responder con " +
+        piece(reply.piece) +
+        " como muestra la flecha.";
+    return {
+      reply,
+      text:
+        approach +
+        " Si no frenás el ataque, su " +
+        attacker +
+        " podría darte jaque mate en la jugada siguiente.",
+      danger: { text: detail, arrows },
+    };
+  }
+  if (reply.captured) {
+    const recapture = after
+      .moves({ verbose: true })
+      .some((r) => r.to === reply.to && r.captured);
+    return {
+      reply,
+      text:
+        start +
+        "su " +
+        enemy +
+        " puede capturar tu " +
+        names[reply.captured] +
+        ". " +
+        (recapture
+          ? "Podrías capturar esa pieza a cambio. ¿Te conviene?"
+          : "¿Podés proteger tu " +
+            names[reply.captured] +
+            " antes de seguir?"),
+    };
+  }
+  if (reply.promotion)
+    return {
+      reply,
+      text:
+        start +
+        "tu oponente puede convertir su peón en " +
+        names[reply.promotion] +
+        ".",
+    };
+  const targets = after
+    .board()
+    .flat()
+    .filter(
+      (p): p is NonNullable<typeof p> =>
+        !!p &&
+        p.color === m.color &&
+        after.attackers(p.square, reply.color).includes(reply.to),
+    )
+    .sort((a, b) => worth[b.type] - worth[a.type]);
+  const target = targets[0];
+  if (target) {
+    const second = targets.find((t) => t.type !== target.type);
+    const hit =
+      "tu " +
+      names[target.type] +
+      (second ? " y tu " + names[second.type] : "");
+    const arrows = [route(reply.to, target.square, "attack")];
+    if (second) arrows.push(route(reply.to, second.square, "attack"));
+    const why = second
+      ? "¿Cómo protegerías las dos piezas a la vez?"
+      : "¿Cómo protegerías tu " + names[target.type] + "?";
+    return {
+      reply,
+      text:
+        (intro ? intro + "Pero su " : start + "su ") +
+        enemy +
+        " puede moverse y atacar " +
+        hit +
+        ". " +
+        why,
+      danger: {
+        text: "Desde ahí, " + piece(reply.piece) + " rival ataca " + hit + ".",
+        arrows,
+      },
+    };
+  }
+  return {
+    reply,
+    text:
+      "Tu oponente podría mover su " +
+      enemy +
+      " como muestra la flecha. Antes de seguir, fijate si dejás alguna pieza sin protección.",
+  };
+}
+export function caution(
+  m: Move,
+  base: Analysis,
+  next: Analysis,
+  mode: Mode,
+): Advice | "" {
   const loss = (base.score - next.score) * (m.color === "w" ? 1 : -1);
   if (
     m.lan === base.best ||
@@ -297,45 +495,22 @@ export function caution(m: Move, base: Analysis, next: Analysis, mode: Mode) {
   const reply = g.moves({ verbose: true }).find((r) => r.lan === next.best);
   if (!reply) return "";
   if (reply.san.includes("#"))
-    return "Tu oponente podría darte jaque mate en la próxima jugada. ¿Cómo podrías proteger a tu rey?";
-  if (mode === "Aprender") {
-    if (reply.captured)
-      return (
-        "Ojo, tu oponente podría capturar tu " +
+    return {
+      reply,
+      text: "Tu oponente podría darte jaque mate en la próxima jugada. ¿Cómo podrías proteger a tu rey?",
+    };
+  if (mode === "Practicar") return practiceAdvice(m, reply);
+  return {
+    reply,
+    text: reply.captured
+      ? "Ojo, tu oponente podría capturar tu " +
         names[reply.captured] +
         " con su " +
         names[reply.piece] +
         ". ¿Hay otra forma de jugar?"
-      );
-    return (
-      "Tu oponente podría mover su " +
-      names[reply.piece] +
-      ". " +
-      annotate(reply, m.color).text
-    );
-  }
-  const risk = risks(g, m.color).find((p) => p.capture?.lan === reply.lan);
-  if (risk)
-    return (
-      "Tu " +
-      names[risk.type] +
-      " de " +
-      risk.square +
-      " quedaría sin defensa. Tu oponente podría capturar desde " +
-      reply.from +
-      ". ¿Podés evitar esa captura?"
-    );
-  const intro =
-    loss > 50
-      ? "El análisis detecta un cambio decisivo."
-      : "Según el motor, tu posición podría empeorar unos " +
-        loss.toFixed(1).replace(".", ",") +
-        " puntos. Un peón vale un punto.";
-  return (
-    intro +
-    " Una respuesta posible es " +
-    san(reply.san) +
-    ". " +
-    explain(reply)
-  );
+      : "Tu oponente podría mover su " +
+        names[reply.piece] +
+        ". " +
+        annotate(reply, m.color).text,
+  };
 }

@@ -865,14 +865,11 @@ main > details {
   font-size: 14px;
   line-height: 1.5;
 }
-.warning > button,
 .replay {
   width: 100%;
   margin: 10px 0;
 }
-.warning p {
-  color: var(--ink);
-}
+
 @media (max-width: 840px) {
   .modes {
     width: 100%;
@@ -1154,6 +1151,11 @@ main > details {
   flex-basis: 100%;
   color: var(--ink);
   margin: 0 0 6px;
+}
+.inline-warning .show-danger {
+  flex-basis: 100%;
+  background: var(--tint);
+  color: var(--accent);
 }
 .inline-warning button {
   flex: auto;

@@ -75,3 +75,49 @@ test("Daniela reconoce el mate solo para quien lo da y señala el blanco del cab
   const safe = moves(["e4", "Nc6"]).at(-1)!;
   assert.doesNotMatch(describe(safe, "w").text, /Ojo con ese caballo/);
 });
+
+test("Practicar explica el avance del peón de la captura desde el punto de vista del alumno", () => {
+  const g = replay(
+    [],
+    "r4rk1/pp3ppp/n1pb4/3P1qP1/8/2PPB3/PPB2P2/RN1Q1RK1 w - - 0 18",
+  );
+  const m = g.move("d4");
+  const advice = caution(
+    m,
+    { fen: m.before, best: "d5c6", score: 0, line: [] },
+    { fen: m.after, best: "f5h3", score: -3.1, line: [] },
+    "Practicar",
+  );
+  assert.ok(advice && advice.danger);
+  assert.match(advice.text, /tu alfil para atacar a la dama rival/);
+  assert.match(advice.text, /podría darte jaque mate/);
+  assert.doesNotMatch(advice.text, /puntos|motor|[a-h][1-8]|\d/);
+  assert.match(advice.danger.text, /alfil rival protege esa casilla/);
+  assert.deepEqual(
+    advice.danger.arrows.map((a) => [a.from, a.to]),
+    [
+      ["h3", "h2"],
+      ["d6", "h2"],
+    ],
+  );
+  g.move("Qh3");
+  g.move("a3");
+  assert.equal(g.move("Qh2").san, "Qh2#");
+  g.undo();
+  g.undo();
+  g.move("Bf4");
+  g.move("Qh2");
+  assert.equal(g.isCheckmate(), false);
+});
+test("Practicar identifica al dueño de cada pieza y distingue ataque de captura", () => {
+  const m = moves(["e4", "d5"]).at(-1)!;
+  const base = { fen: m.before, best: "e7e5", score: 0, line: [] };
+  const next = { fen: m.after, best: "e4d5", score: 3, line: [] };
+  const advice = caution(m, base, next, "Practicar");
+  assert.ok(advice);
+  assert.match(advice.text, /su peón puede capturar tu peón/);
+  const fork = caution(m, base, { ...next, best: "d1h5" }, "Practicar");
+  assert.ok(fork && fork.danger);
+  assert.match(fork.text, /su dama puede moverse y atacar tu peón/);
+  assert.doesNotMatch(fork.text, /puntos|motor|[a-h][1-8]|\d/);
+});
